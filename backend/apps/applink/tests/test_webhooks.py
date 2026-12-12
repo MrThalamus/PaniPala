@@ -32,7 +32,7 @@ def test_receive_stores_and_replies(post_json, farmer):
     assert (inbound.phone, inbound.body, inbound.status, inbound.user) == ("8801912000002", "PANI HELP",
                                                                            "received", farmer)
     reply = SmsMessage.objects.get(direction="out")
-    assert reply.body == "PaniPala: command received" and reply.phone == "8801912000002"
+    assert reply.body.startswith("PaniPala: PANI SLOT") and reply.phone == "8801912000002"  # farmer help
     log = ApplinkCallLog.objects.get(direction="inbound")
     assert log.status_code == "S1000" and log.request_json["message"] == "PANI HELP"
 

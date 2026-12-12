@@ -37,7 +37,7 @@ def test_dev_sms_list_and_filter(client, farmer, make_farmer):
 def test_dev_inbound_runs_webhook_handler(client, farmer):
     res = client.post("/api/dev/sms/inbound/", {"phone": "01912000002", "message": "PANI HELP"},
                       content_type="application/json")
-    assert res.status_code == 200 and res.json() == {"reply": "PaniPala: command received"}
+    assert res.status_code == 200 and res.json()["reply"].startswith("PaniPala: PANI SLOT")  # farmer help
     assert SmsMessage.objects.filter(direction="in", body="PANI HELP").exists()
     assert SmsMessage.objects.filter(direction="out", kind="sms_reply").exists()
 

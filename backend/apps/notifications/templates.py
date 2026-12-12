@@ -71,7 +71,115 @@ WORDS = {
         "bn": {"cash": "নগদ", "bkash": "bKash"},
         "en": {"cash": "cash", "bkash": "bKash"},
     },
+    "status": {
+        "bn": {"requested": "অনুরোধ", "confirmed": "নিশ্চিত", "running": "চলছে", "paused": "বিরতি"},
+        "en": {"requested": "requested", "confirmed": "confirmed", "running": "running", "paused": "paused"},
+    },
+    "pause_reason": {
+        "bn": {"power_cut": "বিদ্যুৎ নেই", "pump_fault": "পাম্প নষ্ট", "farmer_request": "কৃষকের অনুরোধ",
+               "other": "অন্যান্য"},
+        "en": {"power_cut": "power cut", "pump_fault": "pump fault", "farmer_request": "farmer request",
+               "other": "other"},
+    },
 }
+
+# Replies to SMS commands (MASTER_PROMPT section 9). Codes and commands stay in ASCII so people can reply.
+SMS_REPLIES: dict[str, dict[str, str]] = {
+    "help_farmer": {
+        "bn": "PaniPala: PANI SLOT <তারিখ> | BOOK <তারিখ> <স্লট> [জমি] | CANCEL <কোড> | STATUS | OK <বিল> | "
+              "NO <বিল> <মিনিট> | DUE",
+        "en": "PaniPala: PANI SLOT <day> | BOOK <day> <slot> [plot] | CANCEL <code> | STATUS | OK <bill> | "
+              "NO <bill> <min> | DUE",
+    },
+    "help_owner": {
+        "bn": "PaniPala: PANI LIST | START <কোড> | PAUSE [CUT/FAULT/FARMER/OTHER] | RESUME | STOP",
+        "en": "PaniPala: PANI LIST | START <code> | PAUSE [CUT/FAULT/FARMER/OTHER] | RESUME | STOP",
+    },
+    "help_admin": {
+        "bn": "PaniPala: SMS কমান্ড কৃষক ও পাম্প মালিকদের জন্য।",
+        "en": "PaniPala: SMS commands are for farmers and pump owners.",
+    },
+    "not_registered": {
+        "bn": "PaniPala অ্যাপে নিবন্ধন করুন: {url}",
+        "en": "Register in the PaniPala app: {url}",
+    },
+    "wrong_role": {
+        "bn": "PaniPala: এই কমান্ড আপনার জন্য নয়। PANI HELP পাঠান।",
+        "en": "PaniPala: This command is not for your account. Send PANI HELP.",
+    },
+    "slots": {"bn": "PaniPala {date}: {slots}", "en": "PaniPala {date}: {slots}"},
+    "no_free_slot": {"bn": "PaniPala: {date}-এ খালি স্লট নেই।", "en": "PaniPala: No free slot on {date}."},
+    "booked": {
+        "bn": "PaniPala: বুকিং {code} - {date} {start}-{end}। মালিকের নিশ্চিত করার অপেক্ষায়।",
+        "en": "PaniPala: Booking {code} - {date} {start}-{end}. Waiting for the owner to confirm.",
+    },
+    "cancelled": {"bn": "PaniPala: বুকিং {code} বাতিল হয়েছে।", "en": "PaniPala: Booking {code} cancelled."},
+    "status": {
+        "bn": "PaniPala: {date} {start}-{end} {code} - {status}। আপনার আগে {queue} জন।",
+        "en": "PaniPala: {date} {start}-{end} {code} - {status}. {queue} ahead of you.",
+    },
+    "status_none": {"bn": "PaniPala: কোনো আসন্ন পালা নেই।", "en": "PaniPala: No upcoming turn."},
+    "bill_accepted": {
+        "bn": "PaniPala: বিল {code} ({amount}৳) মেনে নেওয়া হয়েছে। ধন্যবাদ।",
+        "en": "PaniPala: Bill {code} (Tk{amount}) accepted. Thank you.",
+    },
+    "bill_disputed": {
+        "bn": "PaniPala: বিল {code}-এ আপনার আপত্তি ({minutes} মিনিট) মালিকের কাছে গেছে।",
+        "en": "PaniPala: Your dispute on bill {code} ({minutes} min) was sent to the owner.",
+    },
+    "due": {"bn": "PaniPala বাকি: {lines}", "en": "PaniPala dues: {lines}"},
+    "due_none": {"bn": "PaniPala: আপনার কোনো বাকি নেই।", "en": "PaniPala: You owe nothing."},
+    "list": {"bn": "PaniPala আজ: {lines}", "en": "PaniPala today: {lines}"},
+    "list_none": {"bn": "PaniPala: আজ কোনো নিশ্চিত পালা নেই।", "en": "PaniPala: No confirmed turns today."},
+    "started": {"bn": "PaniPala: {farmer}-এর পালা চালু ({time})।", "en": "PaniPala: {farmer}'s turn started ({time})."},
+    "paused": {"bn": "PaniPala: পালা বিরতিতে ({pause_reason})।", "en": "PaniPala: Turn paused ({pause_reason})."},
+    "resumed": {"bn": "PaniPala: পালা আবার চালু।", "en": "PaniPala: Turn resumed."},
+    "stopped": {
+        "bn": "PaniPala: পালা বন্ধ। বিল {code}: {minutes} মিনিট = {amount}৳।",
+        "en": "PaniPala: Turn stopped. Bill {code}: {minutes} min = Tk{amount}.",
+    },
+    "use_app": {
+        "bn": "PaniPala: একাধিক পালা চলছে, অ্যাপ ব্যবহার করুন।",
+        "en": "PaniPala: More than one turn is running. Please use the app.",
+    },
+    # errors (DomainError codes and command problems)
+    "err_slot_taken": {"bn": "PaniPala: স্লটটি আগেই বুক হয়েছে। PANI SLOT দিয়ে খালি স্লট দেখুন।",
+                       "en": "PaniPala: That slot is taken. Send PANI SLOT to see free slots."},
+    "err_too_late_to_cancel": {"bn": "PaniPala: স্লট শুরুর ২ ঘণ্টার কম বাকি, বাতিল করা যাবে না।",
+                               "en": "PaniPala: Less than 2 hours to the slot, it cannot be cancelled."},
+    "err_booking_not_found": {"bn": "PaniPala: এই কোডে আপনার কোনো বুকিং নেই।",
+                              "en": "PaniPala: No booking of yours has this code."},
+    "err_bill_not_found": {"bn": "PaniPala: এই কোডে কোনো বিল নেই।", "en": "PaniPala: No bill has this code."},
+    "err_not_your_bill": {"bn": "PaniPala: এই বিলটি আপনার নয়।", "en": "PaniPala: This bill is not yours."},
+    "err_invalid_transition": {"bn": "PaniPala: এই অবস্থায় কাজটি করা যায় না।",
+                               "en": "PaniPala: This cannot be done right now."},
+    "err_plan_inactive": {"bn": "PaniPala: মালিকের প্ল্যান বন্ধ, এখন বুকিং বা পালা চালু করা যাবে না।",
+                          "en": "PaniPala: The owner's plan is paused; bookings and turns cannot start."},
+    "err_pump_busy": {"bn": "PaniPala: এই পাম্পে আরেকটি পালা চলছে।",
+                      "en": "PaniPala: Another turn is running on this pump."},
+    "err_too_early_to_start": {"bn": "PaniPala: স্লট শুরুর ৩০ মিনিট আগে থেকে চালু করা যায়।",
+                               "en": "PaniPala: A turn can start at most 30 min before its slot."},
+    "err_no_running_turn": {"bn": "PaniPala: এখন কোনো পালা চলছে না।", "en": "PaniPala: No turn is running now."},
+    "err_no_plot": {"bn": "PaniPala: এই নম্বরে আপনার জমি নেই। অ্যাপে জমি যোগ করুন।",
+                    "en": "PaniPala: No plot with this number. Add plots in the app."},
+    "err_no_pump": {"bn": "PaniPala: আপনার জমির সাথে কোনো পাম্প যুক্ত নেই। অ্যাপে পাম্প বাছুন।",
+                    "en": "PaniPala: Your plot has no pump. Choose one in the app."},
+    "err_invalid_day": {"bn": "PaniPala: আগামী ১৪ দিনে এই তারিখ নেই।",
+                        "en": "PaniPala: That day is not within the next 14 days."},
+    "err_out_of_season": {"bn": "PaniPala: তারিখটি পাম্পের মৌসুমের বাইরে।",
+                          "en": "PaniPala: That date is outside the pump's season."},
+    "err_bad_slot": {"bn": "PaniPala: এই স্লট নেওয়া যাবে না। PANI SLOT দিয়ে দেখুন।",
+                     "en": "PaniPala: That slot cannot be booked. Send PANI SLOT to check."},
+    "err_bad_minutes": {"bn": "PaniPala: মিনিট বিলের {billed} মিনিটের কম হতে হবে।",
+                        "en": "PaniPala: Minutes must be less than the billed {billed}."},
+    "err_out_of_order": {"bn": "PaniPala: সময়ের ক্রম ঠিক নেই, অ্যাপ ব্যবহার করুন।",
+                         "en": "PaniPala: Event time is out of order. Please use the app."},
+    "err_generic": {"bn": "PaniPala: কাজটি হয়নি। PANI HELP পাঠান বা অ্যাপ ব্যবহার করুন।",
+                    "en": "PaniPala: That did not work. Send PANI HELP or use the app."},
+}
+
+GSM_2_SEGMENTS = 306  # 2 x 153 (GSM-7)
+UCS2_2_SEGMENTS = 134  # 2 x 67 (Unicode)
 
 REASON_MAX = 60  # keep removal SMS within 2 segments
 
@@ -99,3 +207,21 @@ def render(kind: str, lang: str, params: dict) -> str | None:
         if key in values:
             values[key] = words.get(lang, words["en"]).get(str(values[key]), values[key])
     return templates.get(lang, templates["en"]).format(**values)
+
+
+def fit_two_segments(text: str) -> str:
+    """Cut a reply to 2 SMS segments (shorter limit when the text needs Unicode)."""
+    limit = GSM_2_SEGMENTS if all(ord(ch) < 128 for ch in text) else UCS2_2_SEGMENTS
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def reply(key: str, lang: str, **params) -> str:
+    """Reply text for an SMS command, in `lang`, within 2 segments."""
+    templates = SMS_REPLIES.get(key) or SMS_REPLIES["err_generic"]
+    values = dict(params)
+    if "date" in values:
+        values["date"] = sms_date(values["date"])
+    for word_key, words in WORDS.items():
+        if word_key in values:
+            values[word_key] = words.get(lang, words["en"]).get(str(values[word_key]), values[word_key])
+    return fit_two_segments(templates.get(lang, templates["en"]).format(**values))

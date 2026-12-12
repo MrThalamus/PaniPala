@@ -221,3 +221,25 @@
 - Farmer home after the Phase 6–7 scenario: next turn, bills to answer (Accept works from home), balance per pump.
 - Owner home: counters match Inbox / Bills / Dues / Payments; with a running turn a blue card with the timer appears; set the plan to UNREGISTERED on `/dev/sms` → amber banner.
 - Admin (`/admin-login`): stats; Users → deactivate a farmer → that farmer's next API call/refresh logs them out; activate again.
+
+## Phase 9 — SMS fallback commands (12 Dec 2026)
+
+**Done**
+- `apps/smsbot/parser.py` (normalization, keyword rule, argument validation → `Command` or `ParseError`) and `handlers.py` (`handle_inbound` for every command of section 9 through the same services with `source="sms"`; DomainError → short reply). Wired into the `sms/receive` webhook and `dev/sms/inbound` (Phase 2 placeholder reply removed).
+- Reply texts in bn + en in `notifications/templates.py` (`SMS_REPLIES`, `reply()`, 2-segment cut).
+- `docs/sms-commands.md`: implementation notes + example table.
+- 496 backend tests (75 new: 44 parser, 31 handler incl. the Karim turn through SMS = 90 min / ৳150).
+
+**Assumptions / deviations**
+- **Files outside the Phase 9 list:** `backend/apps/applink/tests/test_dev.py` and `test_webhooks.py` asserted the Phase 2 placeholder reply ("PaniPala: command received"); they now expect the farmer help text.
+- `smsbot` has no models and is not in `INSTALLED_APPS` (settings not in the file list).
+- Unknown/malformed/missing keyword all answer with the role's help (no separate "unknown" text). Admin senders get a one-line "commands are for farmers and owners".
+- Unregistered senders get the Bangla text unless `SMS_FORCE_ENGLISH=1` (their language is unknown).
+- `NO` with minutes ≥ billed (pending bill) → "minutes must be less than {billed}" before calling the service; other states → "cannot be done right now".
+- `STATUS` picks the running/paused turn, else the next upcoming one that has not ended.
+- Unexpected exceptions in a handler are logged and answered with the generic reply, so Applink always gets `S1000`.
+
+**How to verify**
+- `pytest -q` → 496 passed; frontend build + 18 tests unchanged.
+- `/dev/sms` → simulate from a farmer (e.g. `01412000003` Salma with a plot linked to the pump): `PANI SLOT <day>` → free slots; `PANI BOOK <day> 4` → booking appears in the owner's Inbox; after a turn `PANI OK <code>` → bill accepted; `PANI DUE` → balance.
+- From the owner: `PANI START <bookingCode>` (within 30 min of the slot) → `PANI PAUSE` → `PANI RESUME` → `PANI STOP` → bill code and amount; the farmer gets the bill SMS.

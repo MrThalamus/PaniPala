@@ -23,8 +23,6 @@ from .base import STATUS_OK, log_call
 from .models import SmsMessage
 
 SUCCESS = {"statusCode": STATUS_OK, "statusDetail": "Success"}
-# Phase 2 placeholder reply; the real command handler arrives in Phase 9.
-PLACEHOLDER_REPLY = "PaniPala: command received"
 
 
 def client_ip(request) -> str:
@@ -99,7 +97,9 @@ def process_inbound_sms(phone: str, message: str, request_id: str = "") -> str:
         direction=SmsMessage.Direction.IN, phone=phone, body=message, status=SmsMessage.Status.RECEIVED,
         applink_request_id=(request_id or "")[:64], mode=settings.APPLINK_MODE, user=user, kind="inbound",
     )
-    reply = PLACEHOLDER_REPLY  # TODO(phase 9): smsbot.handlers.handle_inbound(phone, message)
+    from apps.smsbot.handlers import handle_inbound
+
+    reply = handle_inbound(phone, message)
     send_sms(user or phone, reply, kind="sms_reply")
     return reply
 
