@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  font-size: 16px;
+}
+
+/* Bangla text reads better slightly larger (MASTER_PROMPT 10.2). */
+html[lang="bn"] {
+  font-size: 17px;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}

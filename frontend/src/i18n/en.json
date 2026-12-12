@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "PaniPala",
+    "tagline": "Fair turns and bills for irrigation pumps"
+  },
+  "nav": {
+    "home": "Home",
+    "book": "Book",
+    "bills": "Bills",
+    "ledger": "Ledger",
+    "more": "More",
+    "notifications": "Notifications",
+    "settings": "Settings",
+    "main": "Main menu"
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "error_generic": "Something went wrong.",
+    "server": "Server",
+    "server_ok": "Server is running",
+    "server_down": "Cannot reach the server",
+    "applink_mode": "Applink mode",
+    "server_time": "Server time",
+    "language": "Language",
+    "switch_language": "View in Bangla",
+    "not_found": "Page not found",
+    "go_home": "Back to home"
+  }
+}

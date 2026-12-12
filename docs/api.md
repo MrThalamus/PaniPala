@@ -1,0 +1,100 @@
+# PaniPala API contract
+
+> Copied from docs/MASTER_PROMPT.md section 7 (Phase 0). Keep in sync when endpoints change.
+
+## 7. API contract (base `/api/`, JSON, JWT `Authorization: Bearer <access>`)
+
+Conventions: list endpoints return `{"results": [...]}` (no pagination except admin lists: `?page=` with `{"results", "count", "next", "previous"}`, page size 50). Datetimes ISO 8601 with `+06:00`. Error shape in 3.2. Roles: F = farmer, O = owner, A = admin, P = public.
+
+### 7.1 Shapes (serializers must produce exactly these keys)
+
+```
+User      {id, phone, role, name, language, is_banglalink}
+UserMini  {id, name, phone}                      // phone shown to owners/admin; farmers see owner phone too
+Pump      {id, name, village, upazila, district, power_source, hourly_rate, slot_minutes, open_time, close_time,
+           season_start, season_end, is_active, slot_count, owner: UserMini, plan_active}
+Plot      {id, name, area_decimal, pump_id, pump_name, is_default, number}
+Slot      {slot_no, start, end, state}
+Booking   {id, code, pump: {id, name}, farmer: UserMini, plot: {id, name, area_decimal}, date, slot_no,
+           slot_start, slot_end, status, locked_rate, removal_reason, source, is_priority, started_at, ended_at,
+           bill_id, created_at}
+TurnEvent {id, type, reason, note, effective_time, source, clock_flag, actor_name}
+Live      {booking_id, status, server_time, run_seconds, paused_seconds, current_pause_seconds, makeup_seconds,
+           expected_end, overrun_seconds, queue_position, events: TurnEvent[], locked_rate, estimated_amount_taka}
+Bill      {id, code, booking_id, booking_code, pump: {id, name}, farmer: UserMini, date, slot_no, run_seconds,
+           paused_seconds, billed_minutes, original_minutes, rate, amount_taka, original_amount_taka, status,
+           claimed_minutes, dispute_reason, owner_note, issued_at, responded_at, clock_flag, is_paid,
+           auto_accept_at, events: TurnEvent[]}
+Payment   {id, pump: {id, name}, farmer: UserMini, amount_taka, method, bkash_trx_id, status, note,
+           recorded_by_name, created_at, confirmed_at}
+LedgerRow {pump: {id, name}, farmer: UserMini, agreed_taka, pending_taka, disputed_taka, paid_taka, claimed_taka,
+           balance_taka, oldest_unpaid_date}
+Notification {id, kind, params, read_at, created_at}
+Subscription {status, frequency, last_charged_date, last_charged_amount, last_notified_at, price_taka}
+```
+
+`queue_position`: number of bookings of the same pump and date with smaller `slot_no` in `confirmed/running/paused` (0 = it's your turn or running). `estimated_amount_taka = amount_for(run_seconds//60, locked_rate)`.
+
+### 7.2 Endpoints
+
+| Method & path | Role | Body / query | Success response |
+|---|---|---|---|
+| GET `health` | P | | `{status:"ok", applink_mode, time}` |
+| POST `auth/otp/request` | P | `{phone}` | `{request_id, expires_in: 300, is_banglalink, warning: null\|"non_banglalink"}`; 429 `rate_limited` |
+| POST `auth/otp/verify` | P | `{request_id, code}` | existing user: `{is_new:false, access, refresh, user: User}`; new: `{is_new:true, signup_token}`; 400 `otp_invalid` / `otp_expired` / `otp_too_many_attempts` |
+| POST `auth/register` | P | `{signup_token, role: "farmer"\|"owner", name, language}` | `{access, refresh, user}`; 409 `phone_exists` |
+| POST `auth/refresh` | P | `{refresh}` | `{access, refresh}` |
+| POST `auth/admin-login` | P | `{phone, password}` | `{access, refresh, user}` (role admin only) |
+| GET/PATCH `me` | F,O,A | PATCH `{name?, language?}` | `User` |
+| GET `pumps` | F,O,A | `?q=` (name/village/upazila) | F: all active pumps; O: own pumps; A: all |
+| POST `pumps` | O | Pump fields | `Pump` |
+| GET/PATCH `pumps/{id}` | O (own) / F read | | `Pump` |
+| GET `pumps/{id}/slots` | F,O | `?date=YYYY-MM-DD` | `{date, slots: Slot[]}` |
+| GET `pumps/{id}/farmers` | O | | `UserMini[]` farmers who ever booked this pump |
+| GET `pumps/{id}/day` | O | `?date=` (default today) | `{date, bookings: Booking[] (all statuses, by slot), running_booking_id}` |
+| GET/POST `plots`, PATCH/DELETE `plots/{id}` | F | `{name, area_decimal, pump_id, is_default}` | `Plot` |
+| GET `bookings` | F,O | `?date=&status=&pump=&upcoming=1` | `Booking[]` scoped |
+| POST `bookings` | F | `{pump_id, plot_id, date, slot_no}` | `Booking` (201) |
+| GET `bookings/{id}` | F (own), O (own pump) | | `Booking` + `events` |
+| GET `bookings/{id}/live` | F,O | | `Live` (polled every 5 s) |
+| POST `bookings/{id}/confirm` | O | | `Booking` |
+| POST `bookings/{id}/remove` | O | `{reason}` | `Booking` |
+| POST `bookings/{id}/cancel` | F | | `Booking` |
+| POST `bookings/{id}/no-show` | O | | `Booking` |
+| POST `bookings/{id}/events` | O | `{type, reason?, note?, device_time?, client_uuid?}` | `Live` (+ `duplicate` bool) |
+| POST `sync` | F,O | `{actions: [{client_uuid, kind, payload, device_time}]}` | `{results: [{client_uuid, ok, error_code?, data?}]}` processed in array order |
+| GET `bills` | F,O | `?status=&pump=&farmer=` | `Bill[]` |
+| GET `bills/{id}` | F,O | | `Bill` |
+| POST `bills/{id}/accept` | F | | `Bill` (from `pending` or `kept`) |
+| POST `bills/{id}/dispute` | F | `{claimed_minutes, reason}` | `Bill` (from `pending` only) |
+| POST `bills/{id}/resolve` | O | `{action: "adjust"\|"keep", note}` | `Bill` (from `disputed` only; `note` required for keep) |
+| GET `payments` | F,O | `?pump=&farmer=&status=` | `Payment[]` |
+| POST `payments` | O | `{pump_id, farmer_id, amount_taka, method, bkash_trx_id?, note?, client_uuid?}` | `Payment` status `confirmed` |
+| POST `payments` | F | `{pump_id, amount_taka, method, bkash_trx_id?, note?}` | `Payment` status `farmer_claimed` |
+| POST `payments/{id}/confirm` · `payments/{id}/reject` | O | | `Payment` |
+| GET `ledger` | F,O | F: none (all pumps); O: `?pump=&farmer=` | `{rows: LedgerRow[], entries: [...]}` (entries only when one pair is selected or for a farmer) |
+| GET `dues` | O | `?pump=` | `LedgerRow[]` sorted by `oldest_unpaid_date` |
+| POST `dues/remind` | O | `{pump_id, farmer_id}` | `{ok:true}`; 429 if reminded in last 24 h |
+| GET `notifications` · POST `notifications/read-all` | F,O | | `Notification[]` (latest 50) · `{ok:true}` |
+| GET `subscription` | O | | `Subscription` |
+| POST `subscription/subscribe` · `subscription/unsubscribe` · `subscription/refresh` | O | | `Subscription` |
+| GET `dashboard/farmer` | F | | `{next_booking: Booking\|null, live: Live\|null, bills_to_answer: Bill[], ledger: LedgerRow[], unread: int}` |
+| GET `dashboard/owner` | O | | `{pumps: Pump[], today: Booking[], running: Live\|null, requests_count, disputes_count, pending_bills_count, dues_total_taka, claimed_payments_count, subscription: Subscription, unread}` |
+| GET `admin/stats` | A | | `{users:{farmer, owner, admin}, pumps, bookings_today, bills_by_status:{...}, sms:{sent, failed, received}, subscriptions:{REGISTERED, PENDING, UNREGISTERED}, applink_base_size: int\|null}` |
+| GET `admin/users` · PATCH `admin/users/{id}` | A | `?role=&q=&page=` · `{is_active}` | paged `User` (+ `is_active`, `date_joined`) |
+| GET `admin/pumps` · `admin/sms` · `admin/audit` | A | `?page=` (+ `?phone=` for sms) | paged lists |
+| POST `applink/sms/receive?token=` | Applink | see 8.3 | `{"statusCode":"S1000","statusDetail":"Success"}` |
+| POST `applink/sms/report?token=` | Applink | see 8.3 | same |
+| POST `applink/subscription/notify?token=` | Applink | see 8.4 | same |
+| GET `dev/sms` | P (dev only) | `?phone=` | latest 100 `SmsMessage` |
+| POST `dev/sms/inbound` | P (dev only) | `{phone, message}` | `{reply}` (runs the same handler as the webhook) |
+| POST `dev/subscription/notify` | P (dev only) | `{phone, status}` | `Subscription` |
+| POST `dev/run-jobs` | P (dev only) | | `{job_name: count}` |
+
+`dev/*` routes are registered only when `DEV_TOOLS_ENABLED=1`; otherwise 404.
+
+Rate limits (`core/throttles.py`, DB-based on `OtpRequest`, no Redis): OTP request max 1 per 60 s and 5 per hour per phone, 20 per hour per IP → 429 `rate_limited` with `retry_after` seconds in `fields`. Verify: max 5 attempts per request.
+
+`signup_token`: `django.core.signing.dumps({"phone": ..., "otp_id": ...}, salt="signup")`, valid 15 min.
+
+Permissions (`core/permissions.py`): `IsFarmer`, `IsOwner`, `IsAdminRole`. Object scoping: farmer sees only own plots/bookings/bills/payments; owner sees only objects of own pumps; 404 (not 403) for objects outside scope.
