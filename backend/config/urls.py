@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/", include("apps.pumps.urls")),
     path("api/", include("apps.bookings.urls")),
     path("api/", include("apps.billing.urls")),
+    path("api/", include("apps.dashboard.urls")),
     path("api/", include("apps.notifications.urls")),
     # Dev tools: the views return 404 unless DEV_TOOLS_ENABLED=1.
     path("api/dev/sms/", core_views.dev_sms, name="dev-sms"),

@@ -77,7 +77,8 @@
     "too_early_to_start": "A turn can start at most 30 minutes before its slot.",
     "too_early_for_no_show": "No-show can be marked 15 minutes after the slot starts.",
     "out_of_order": "This event is older than the previous one, so it was not saved.",
-    "nothing_due": "This farmer owes nothing."
+    "nothing_due": "This farmer owes nothing.",
+    "cannot_deactivate_self": "You cannot deactivate your own account."
   },
   "sms": {
     "status": {
@@ -150,7 +151,20 @@
     "farmer_intro": "Here you will book turns, watch your turn live and check your bills. Coming soon.",
     "owner_intro": "Here you will run your pump, bookings, turns and dues. Coming soon.",
     "admin_intro": "Statistics are coming soon. Use the Django admin for now.",
-    "django_admin": "Open Django admin"
+    "django_admin": "Open Django admin",
+    "next_turn": "Next turn",
+    "no_next_turn": "No upcoming turn.",
+    "details": "Details",
+    "accept": "Accept",
+    "bills_to_answer": "Needs your answer ({{n}} bills)",
+    "balances": "Balance per pump",
+    "running_turn": "Running now",
+    "requests": "New requests",
+    "disputes": "Disputes",
+    "pending_bills": "Bills awaiting answer",
+    "dues_total": "Total dues",
+    "claims": "\"I paid\" claims",
+    "open_today": "Today's list"
   },
   "settings": {
     "profile": "Profile",
@@ -533,5 +547,41 @@
     "remind": "Remind (SMS)",
     "reminded": "SMS sent.",
     "record_payment": "Record payment"
+  },
+  "plan": {
+    "inactive_title": "Turn on the Owner Plan to take bookings",
+    "pending_title": "Waiting for Applink to confirm your plan",
+    "inactive_body": "Tk 50/month, charged to your Banglalink balance. Running turns are never stopped.",
+    "status": {
+      "REGISTERED": "Active",
+      "PENDING": "Pending",
+      "UNREGISTERED": "Inactive"
+    }
+  },
+  "admin": {
+    "pages": "Pages",
+    "prev": "Previous",
+    "next": "Next",
+    "page_of": "Page {{page}} of {{pages}}",
+    "bookings_today": "Bookings today",
+    "applink_base": "Applink subscribers",
+    "search": "Search",
+    "search_hint": "Name or phone number",
+    "joined": "Joined",
+    "status": "Status",
+    "actions": "Actions",
+    "active": "Active",
+    "inactive": "Inactive",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "non_banglalink": "not Banglalink",
+    "no_pumps": "No pumps.",
+    "plan_on": "Plan active",
+    "plan_off": "Plan inactive",
+    "sms_log": "SMS log",
+    "audit_log": "Audit log",
+    "no_audit": "No records.",
+    "changes": "Before / after",
+    "retries": "{{n}} retries"
   }
 }

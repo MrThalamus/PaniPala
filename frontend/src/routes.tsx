@@ -23,7 +23,11 @@ import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx
 import AppShell from './components/layout/AppShell.tsx'
 import NotFound from './pages/NotFound.tsx'
 import Settings from './pages/Settings.tsx'
+import AdminAudit from './pages/admin/Audit.tsx'
 import AdminDashboard from './pages/admin/Dashboard.tsx'
+import AdminPumps from './pages/admin/Pumps.tsx'
+import AdminSmsLog from './pages/admin/SmsLog.tsx'
+import AdminUsers from './pages/admin/Users.tsx'
 import AdminLogin from './pages/auth/AdminLogin.tsx'
 import Login from './pages/auth/Login.tsx'
 import Otp from './pages/auth/Otp.tsx'
@@ -83,6 +87,10 @@ export default function AppRoutes() {
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="pumps" element={<AdminPumps />} />
+          <Route path="sms" element={<AdminSmsLog />} />
+          <Route path="audit" element={<AdminAudit />} />
         </Route>
         <Route path="/settings" element={<Settings />} />
         <Route path="/notifications" element={<RequireRole roles={['farmer', 'owner']}><Notifications /></RequireRole>} />

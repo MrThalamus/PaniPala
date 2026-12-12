@@ -200,3 +200,24 @@
 - After a Phase 6 turn: farmer → বিল → open the bill → "বিল মেনে নিন". Owner → আরও → পেমেন্ট → choose the farmer, ৳150, bKash, TrxID → জমা লিখুন. Both ledgers (farmer হিসাব, owner বাকি) show ৳0 and the bill shows পরিশোধিত.
 - Another turn: farmer → আপত্তি দিন, 80 মিনিট → owner → বিল → open → "দাবি মেনে নিন" → bill 80 মিনিট / ৳১৩৩, farmer SMS on `/dev/sms`.
 - Owner → বাকি: oldest first; "মনে করিয়ে দিন" sends an SMS once; a second try within 24 h shows the wait time.
+
+## Phase 8 — Dashboards (farmer, owner, admin) (12 Dec 2026)
+
+**Done**
+- Backend `apps/dashboard/` (views + urls, no models): `dashboard/farmer`, `dashboard/owner`, `admin/stats`, `admin/users` (+ PATCH `is_active`, audited with source `admin`), `admin/pumps`, `admin/sms`, `admin/audit`; admin lists paged by 50.
+- Frontend: farmer Home (next-turn card with live timer / queue, bills to answer with one-tap Accept, balance per pump, Book + Ledger shortcuts; polls 5 s), owner Home (plan banner when not REGISTERED, running turn card with timer, 5 counters linking to Inbox/Bills/Dues/Payments, today's timeline; polls 5 s), admin Dashboard (stat cards, bills by status, SMS sent/failed/received, subscriptions, link to Django admin), Users (search, role filter, activate/deactivate, table ≥ md / cards on mobile, pager), Pumps, SMS log (phone filter), Audit (before/after). New `components/StatCard.tsx`, `components/ui/Pager.tsx`.
+- 421 backend tests (18 new). Timing on a throwaway DB with 30 completed turns: `dashboard/owner` 10 ms, `dashboard/farmer` 13 ms (test client, average of 5).
+
+**Assumptions / deviations**
+- `dashboard` is not added to `INSTALLED_APPS` (no models; settings are not in the Phase 8 file list). It is routed via `config/urls.py`.
+- `admin/stats.applink_base_size` returns `null` until Phase 10 (task 4 there).
+- An admin cannot deactivate their own account (409 `cannot_deactivate_self`).
+- Deactivated users are refused on refresh (Phase 3) and on every request (simplejwt checks `is_active`), so they are logged out on their next refresh.
+- Owner dashboard creates a missing `Subscription(UNREGISTERED)` row if an owner somehow has none.
+- The plan banner links to `/o/subscription` (page arrives in Phase 10).
+
+**How to verify**
+- `pytest -q` → 421 passed; `npm run build`; `npm test -- --run` → 18 passed.
+- Farmer home after the Phase 6–7 scenario: next turn, bills to answer (Accept works from home), balance per pump.
+- Owner home: counters match Inbox / Bills / Dues / Payments; with a running turn a blue card with the timer appears; set the plan to UNREGISTERED on `/dev/sms` → amber banner.
+- Admin (`/admin-login`): stats; Users → deactivate a farmer → that farmer's next API call/refresh logs them out; activate again.

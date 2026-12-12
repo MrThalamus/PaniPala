@@ -260,6 +260,61 @@ export interface LedgerResponse {
   entries?: LedgerEntry[]
 }
 
+export interface FarmerDashboard {
+  next_booking: Booking | null
+  live: Live | null
+  bills_to_answer: Bill[]
+  ledger: LedgerRow[]
+  unread: number
+}
+
+export interface OwnerDashboard {
+  pumps: Pump[]
+  today: Booking[]
+  running: Live | null
+  requests_count: number
+  disputes_count: number
+  pending_bills_count: number
+  dues_total_taka: number
+  claimed_payments_count: number
+  subscription: Subscription
+  unread: number
+}
+
+export interface Paged<T> {
+  results: T[]
+  count: number
+  next: string | null
+  previous: string | null
+}
+
+export interface AdminStats {
+  users: Record<Role, number>
+  pumps: number
+  bookings_today: number
+  bills_by_status: Record<BillStatus, number>
+  sms: { sent: number; failed: number; received: number }
+  subscriptions: Record<SubscriptionStatus, number>
+  applink_base_size: number | null
+}
+
+export interface AdminUser extends User {
+  is_active: boolean
+  date_joined: string
+}
+
+export interface AuditEntry {
+  id: number
+  created_at: string
+  actor_name: string
+  action: string
+  object_type: string
+  object_id: string
+  before: Record<string, unknown>
+  after: Record<string, unknown>
+  source: string
+}
+
 export interface BookingQuery {
   date?: string
   status?: string

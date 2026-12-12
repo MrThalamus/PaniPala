@@ -1,5 +1,11 @@
 import { apiFetch } from './client.ts'
 import type {
+  AdminStats,
+  AdminUser,
+  AuditEntry,
+  FarmerDashboard,
+  OwnerDashboard,
+  Paged,
   AppNotification,
   AuthResponse,
   Bill,
@@ -158,6 +164,32 @@ export const getDues = (pump?: number) => apiFetch<ListResponse<LedgerRow>>(`due
 
 export const remindDues = (pump_id: number, farmer_id: number) =>
   apiFetch<{ ok: true }>('dues/remind/', { method: 'POST', body: { pump_id, farmer_id } })
+
+// --- dashboards & admin ---
+export const farmerDashboard = () => apiFetch<FarmerDashboard>('dashboard/farmer/')
+
+export const ownerDashboard = () => apiFetch<OwnerDashboard>('dashboard/owner/')
+
+export const adminStats = () => apiFetch<AdminStats>('admin/stats/')
+
+const paged = (path: string, params: Record<string, string | number | undefined>) => {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') p.set(k, String(v))
+  const qs = p.toString()
+  return `${path}${qs ? `?${qs}` : ''}`
+}
+
+export const adminUsers = (q: { role?: string; q?: string; page?: number }) =>
+  apiFetch<Paged<AdminUser>>(paged('admin/users/', q))
+
+export const adminSetActive = (id: number, is_active: boolean) =>
+  apiFetch<AdminUser>(`admin/users/${id}/`, { method: 'PATCH', body: { is_active } })
+
+export const adminPumps = (page = 1) => apiFetch<Paged<Pump>>(paged('admin/pumps/', { page }))
+
+export const adminSms = (q: { phone?: string; page?: number }) => apiFetch<Paged<SmsMessage>>(paged('admin/sms/', q))
+
+export const adminAudit = (page = 1) => apiFetch<Paged<AuditEntry>>(paged('admin/audit/', { page }))
 
 // --- notifications ---
 export const listNotifications = () => apiFetch<ListResponse<AppNotification>>('notifications/')
