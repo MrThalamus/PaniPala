@@ -165,6 +165,15 @@ export const getDues = (pump?: number) => apiFetch<ListResponse<LedgerRow>>(`due
 export const remindDues = (pump_id: number, farmer_id: number) =>
   apiFetch<{ ok: true }>('dues/remind/', { method: 'POST', body: { pump_id, farmer_id } })
 
+// --- owner plan (Applink Subscription) ---
+export const getSubscription = () => apiFetch<Subscription>('subscription/')
+
+export const subscribePlan = () => apiFetch<Subscription>('subscription/subscribe/', { method: 'POST' })
+
+export const unsubscribePlan = () => apiFetch<Subscription>('subscription/unsubscribe/', { method: 'POST' })
+
+export const refreshSubscription = () => apiFetch<Subscription>('subscription/refresh/', { method: 'POST' })
+
 // --- dashboards & admin ---
 export const farmerDashboard = () => apiFetch<FarmerDashboard>('dashboard/farmer/')
 

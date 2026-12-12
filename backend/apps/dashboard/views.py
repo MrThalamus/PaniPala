@@ -26,6 +26,7 @@ from apps.core.views import _subscription_dict
 from apps.notifications.models import Notification
 from apps.pumps.models import Pump
 from apps.pumps.serializers import PumpSerializer
+from apps.subscriptions import services as subscription_services
 from apps.subscriptions.models import Subscription
 
 UPCOMING = ("requested", "confirmed", "running", "paused")
@@ -143,7 +144,7 @@ def admin_stats(request):
             "received": sms.filter(direction="in").count(),
         },
         "subscriptions": _counts(Subscription.objects.all(), "status", ("REGISTERED", "PENDING", "UNREGISTERED")),
-        "applink_base_size": None,  # filled from Applink query-base in Phase 10
+        "applink_base_size": subscription_services.base_size(),
     })
 
 

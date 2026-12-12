@@ -243,3 +243,24 @@
 - `pytest -q` → 496 passed; frontend build + 18 tests unchanged.
 - `/dev/sms` → simulate from a farmer (e.g. `01412000003` Salma with a plot linked to the pump): `PANI SLOT <day>` → free slots; `PANI BOOK <day> 4` → booking appears in the owner's Inbox; after a turn `PANI OK <code>` → bill accepted; `PANI DUE` → balance.
 - From the owner: `PANI START <bookingCode>` (within 30 min of the slot) → `PANI PAUSE` → `PANI RESUME` → `PANI STOP` → bill code and amount; the farmer gets the bill SMS.
+
+## Phase 10 — Owner subscription (Owner Plan ৳50/month) (12 Dec 2026)
+
+**Done**
+- `subscriptions/services.py`: `subscribe`, `unsubscribe`, `refresh` (getSubscriberChargingInfo → status + last charge), full `apply_notify` (8.4), `base_size`; every change audited, `plan_status` notification on status change. `serializers.py`, `views.py`, `urls.py` (`subscription`, `/subscribe`, `/unsubscribe`, `/refresh`).
+- Plan gate (6.6) was already enforced in the state machine (create/confirm/start → 403 `plan_inactive`; pause/resume/stop allowed); `plan_active` on pumps; farmers keep read access to bills and ledger — now covered by Phase 10 tests.
+- `admin/stats.applink_base_size` from `subscription_base_size()`.
+- Frontend `pages/owner/Subscription.tsx`: ৳50/month "charged to your Banglalink balance", status badge, benefits, Subscribe / Unsubscribe with confirm dialog, "Waiting for Applink confirmation" while PENDING, Refresh status, last charge / frequency / last update, Banglalink warning for non-Banglalink owners. Route `/o/subscription` (owner Home banner from Phase 8 links here).
+- 512 backend tests (16 new).
+
+**Assumptions / deviations**
+- **File outside the Phase 10 list:** `backend/apps/dashboard/views.py` (one line: `applink_base_size` now calls `subscriptions.services.base_size()`), as required by task 4.
+- `applink/mock.py` and `webhooks.py` needed no change: the mock already calls the notify handler back, which now runs the full `apply_notify`.
+- After `subscription/send`, the service re-reads the DB: if the notify callback already set REGISTERED (mock auto-confirm), that status is kept; otherwise the response status is stored (PENDING/REGISTERED).
+- `plan_status` is in-app only (spec: no SMS); its text shows the raw status (REGISTERED/PENDING/UNREGISTERED).
+- No automatic polling on the Subscription page (polling is limited to live/day/dashboard queries); the owner presses "Refresh status".
+
+**How to verify**
+- `pytest -q` → 512 passed; `npm run build`; `npm test -- --run` → 18 passed.
+- New owner (`01912000007`, OTP 123456) → register a pump → home shows the amber banner → মালিক প্ল্যান → "প্ল্যান চালু করুন" → confirm → status চালু (REGISTERED). Django admin → Applink call logs shows `/subscription/send` (outbound) and the notify callback (inbound). A farmer can now book this pump.
+- `/dev/sms` → "Simulate subscription notify" with the owner's number + UNREGISTERED → farmer's Book page shows the pump as "বন্ধ" and booking returns plan_inactive; the farmer's bills and ledger still load.

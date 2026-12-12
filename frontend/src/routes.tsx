@@ -15,6 +15,7 @@ import OwnerBills from './pages/owner/Bills.tsx'
 import Dues from './pages/owner/Dues.tsx'
 import Inbox from './pages/owner/Inbox.tsx'
 import Payments from './pages/owner/Payments.tsx'
+import Subscription from './pages/owner/Subscription.tsx'
 import PumpForm from './pages/owner/PumpForm.tsx'
 import Today from './pages/owner/Today.tsx'
 import TurnControl from './pages/owner/TurnControl.tsx'
@@ -84,6 +85,7 @@ export default function AppRoutes() {
           <Route path="bills/:id" element={<OwnerBillDetail />} />
           <Route path="dues" element={<Dues />} />
           <Route path="payments" element={<Payments />} />
+          <Route path="subscription" element={<Subscription />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />

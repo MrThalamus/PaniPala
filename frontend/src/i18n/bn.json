@@ -78,7 +78,8 @@
     "too_early_for_no_show": "স্লট শুরুর ১৫ মিনিট পরে \"আসেননি\" দেওয়া যায়।",
     "out_of_order": "এই ঘটনার সময় আগের ঘটনার আগে, তাই নেওয়া গেল না।",
     "nothing_due": "এই কৃষকের কোনো বাকি নেই।",
-    "cannot_deactivate_self": "নিজের অ্যাকাউন্ট বন্ধ করা যায় না।"
+    "cannot_deactivate_self": "নিজের অ্যাকাউন্ট বন্ধ করা যায় না।",
+    "subscription_failed": "Applink অনুরোধটি গ্রহণ করেনি। পরে চেষ্টা করুন।"
   },
   "sms": {
     "status": {
@@ -378,7 +379,8 @@
     "bill_resolved": "বিল {{code}} এখন {{minutes}} মিনিট = {{amount}}।",
     "payment_recorded": "{{amount}} ({{method}}) জমা হয়েছে। বাকি {{balance}}।",
     "payment_claimed": "{{farmer}} বলেছেন {{amount}} ({{method}}) দিয়েছেন। নিশ্চিত করুন।",
-    "dues_reminder": "{{pump}} পাম্পে আপনার বাকি {{balance}}। দয়া করে পরিশোধ করুন।"
+    "dues_reminder": "{{pump}} পাম্পে আপনার বাকি {{balance}}। দয়া করে পরিশোধ করুন।",
+    "plan_status": "আপনার মালিক প্ল্যানের অবস্থা: {{status}}"
   },
   "reason": {
     "power_cut": "বিদ্যুৎ নেই",
@@ -556,7 +558,32 @@
       "REGISTERED": "চালু",
       "PENDING": "অপেক্ষায়",
       "UNREGISTERED": "বন্ধ"
-    }
+    },
+    "title": "মালিক প্ল্যান",
+    "month": "মাস",
+    "charged_to": "আপনার বাংলালিংক ব্যালেন্স থেকে কাটা হবে (Applink)।",
+    "benefit_bookings": "কৃষকরা আপনার পাম্পে পালা বুক করতে পারবেন",
+    "benefit_turns": "অ্যাপ ও SMS দিয়ে পালা চালু, বিল ও হিসাব",
+    "benefit_farmers_free": "কৃষকদের জন্য PaniPala বিনামূল্যে",
+    "waiting": "Applink-এর নিশ্চিতকরণের অপেক্ষায়। কিছুক্ষণ পর \"অবস্থা হালনাগাদ\" চাপুন।",
+    "subscribe": "প্ল্যান চালু করুন",
+    "unsubscribe": "প্ল্যান বন্ধ করুন",
+    "refresh": "অবস্থা হালনাগাদ",
+    "details": "বিস্তারিত",
+    "last_charge": "শেষ চার্জ",
+    "frequency": "কতদিন পরপর",
+    "last_update": "শেষ খবর",
+    "freq": {
+      "monthly": "মাসিক",
+      "daily": "দৈনিক",
+      "weekly": "সাপ্তাহিক"
+    },
+    "subscribe_title": "মালিক প্ল্যান চালু করবেন?",
+    "subscribe_yes": "হ্যাঁ, চালু করুন",
+    "subscribe_body": "প্রতি মাসে {{price}} আপনার বাংলালিংক ব্যালেন্স থেকে কাটা হবে। যেকোনো সময় বন্ধ করতে পারবেন।",
+    "unsubscribe_title": "প্ল্যান বন্ধ করবেন?",
+    "unsubscribe_yes": "হ্যাঁ, বন্ধ করুন",
+    "unsubscribe_body": "নতুন বুকিং নেওয়া, নিশ্চিত করা ও পালা চালু করা বন্ধ হবে। চলমান পালা থামাতে পারবেন, আর কৃষকরা তাঁদের বিল ও হিসাব দেখতে পাবেন।"
   },
   "admin": {
     "pages": "পাতা",

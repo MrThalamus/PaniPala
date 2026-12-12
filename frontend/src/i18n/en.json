@@ -78,7 +78,8 @@
     "too_early_for_no_show": "No-show can be marked 15 minutes after the slot starts.",
     "out_of_order": "This event is older than the previous one, so it was not saved.",
     "nothing_due": "This farmer owes nothing.",
-    "cannot_deactivate_self": "You cannot deactivate your own account."
+    "cannot_deactivate_self": "You cannot deactivate your own account.",
+    "subscription_failed": "Applink did not accept the request. Please try later."
   },
   "sms": {
     "status": {
@@ -378,7 +379,8 @@
     "bill_resolved": "Bill {{code}} is now {{minutes}} min = {{amount}}.",
     "payment_recorded": "{{amount}} ({{method}}) received. Balance {{balance}}.",
     "payment_claimed": "{{farmer}} says they paid {{amount}} ({{method}}). Please confirm.",
-    "dues_reminder": "You owe {{balance}} at {{pump}}. Please pay."
+    "dues_reminder": "You owe {{balance}} at {{pump}}. Please pay.",
+    "plan_status": "Your Owner Plan status: {{status}}"
   },
   "reason": {
     "power_cut": "Power cut",
@@ -556,7 +558,32 @@
       "REGISTERED": "Active",
       "PENDING": "Pending",
       "UNREGISTERED": "Inactive"
-    }
+    },
+    "title": "Owner Plan",
+    "month": "month",
+    "charged_to": "Charged to your Banglalink balance (Applink).",
+    "benefit_bookings": "Farmers can book turns at your pump",
+    "benefit_turns": "Run turns, bills and ledger by app and SMS",
+    "benefit_farmers_free": "PaniPala is free for farmers",
+    "waiting": "Waiting for Applink confirmation. Press \"Refresh status\" in a moment.",
+    "subscribe": "Turn on the plan",
+    "unsubscribe": "Turn off the plan",
+    "refresh": "Refresh status",
+    "details": "Details",
+    "last_charge": "Last charge",
+    "frequency": "Billing",
+    "last_update": "Last update",
+    "freq": {
+      "monthly": "Monthly",
+      "daily": "Daily",
+      "weekly": "Weekly"
+    },
+    "subscribe_title": "Turn on the Owner Plan?",
+    "subscribe_yes": "Yes, turn on",
+    "subscribe_body": "{{price}} will be charged to your Banglalink balance every month. You can stop any time.",
+    "unsubscribe_title": "Turn off the plan?",
+    "unsubscribe_yes": "Yes, turn off",
+    "unsubscribe_body": "New bookings, confirmations and turn starts will stop. You can still stop a running turn, and farmers keep access to their bills and ledger."
   },
   "admin": {
     "pages": "Pages",
