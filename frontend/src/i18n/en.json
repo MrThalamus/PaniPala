@@ -41,7 +41,12 @@
     "go_home": "Back to home",
     "close": "Close",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "yes_delete": "Yes, delete",
+    "optional": "Optional"
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
@@ -62,7 +67,8 @@
     "account_disabled": "This account is disabled.",
     "token_not_valid": "Your session ended. Please log in again.",
     "not_authenticated": "Please log in again.",
-    "permission_denied": "You are not allowed to do this."
+    "permission_denied": "You are not allowed to do this.",
+    "plot_in_use": "This plot has bookings, so it cannot be deleted."
   },
   "sms": {
     "status": {
@@ -142,5 +148,96 @@
     "phone": "Phone",
     "role": "Role",
     "logout": "Log out"
+  },
+  "power": {
+    "electric": "Electric",
+    "diesel": "Diesel"
+  },
+  "pump": {
+    "new_title": "Register your pump",
+    "edit_title": "Pump details",
+    "new_intro": "Enter your pump details. Farmers will book turns from this schedule.",
+    "created": "Your pump is registered.",
+    "create": "Register pump",
+    "section_place": "Pump and place",
+    "section_rate": "Rate and hours",
+    "section_season": "Season",
+    "name": "Pump name",
+    "name_placeholder": "e.g. Rahim Mia's pump",
+    "village": "Village",
+    "upazila": "Upazila",
+    "district": "District",
+    "power_source": "Power source",
+    "hourly_rate": "Rate per hour (Tk)",
+    "rate_hint": "Price for one hour of running, in whole taka.",
+    "rate_lock_hint": "A new rate applies only to bookings you confirm after this.",
+    "slot_minutes": "Length of each turn",
+    "minutes": "{{n}} min",
+    "open_time": "Opens at",
+    "close_time": "Closes at",
+    "season_start": "Season starts",
+    "season_end": "Season ends",
+    "is_active": "Pump is active (taking bookings)",
+    "preview_title": "Daily slots",
+    "slot_count": "{{n}} slots per day",
+    "per_hour": "{{amount}} per hour",
+    "my_pumps": "My pumps",
+    "editing": "Viewing",
+    "add_another": "Add another pump",
+    "slots_on_day": "Slots on a day",
+    "pick_date": "Date"
+  },
+  "slot": {
+    "number": "Slot {{n}}",
+    "legend": "Legend",
+    "state": {
+      "free": "Free",
+      "taken": "Booked",
+      "mine": "Mine",
+      "past": "Past",
+      "closed": "Out of season"
+    }
+  },
+  "plot": {
+    "title": "My plots",
+    "intro": "Add each plot with its size and nearest pump. The default plot's pump is shown first when booking.",
+    "add": "Add plot",
+    "add_title": "New plot",
+    "edit_title": "Edit plot",
+    "name": "Plot name",
+    "name_placeholder": "e.g. North field",
+    "unit": "Unit",
+    "bigha": "Bigha",
+    "decimal": "Decimal",
+    "area": "Size",
+    "equals_decimal": "= {{decimal}} decimal",
+    "bigha_hint": "1 bigha = 33 decimal",
+    "area_both": "{{bigha}} bigha ({{decimal}} decimal)",
+    "nearest_pump": "Nearest pump",
+    "search_pump": "Type a pump name or village",
+    "no_pumps_found": "No pumps found.",
+    "change_pump": "Change",
+    "no_pump": "No pump chosen",
+    "make_default": "This is my main plot",
+    "default": "Main",
+    "number": "No. {{n}}",
+    "confirm_delete": "Delete this plot?",
+    "empty_title": "No plots yet",
+    "empty_body": "Add your plot first to book a turn."
+  },
+  "field_error": {
+    "invalid": "Not valid.",
+    "required": "This is required.",
+    "blank": "This is required.",
+    "null": "This is required.",
+    "min_value": "Value is too small.",
+    "max_value": "Value is too large.",
+    "max_length": "Text is too long.",
+    "invalid_choice": "Choose from the list.",
+    "does_not_exist": "Not found.",
+    "after_open": "Closing time must be after opening time.",
+    "too_short_for_slot": "Opening hours must fit at least one slot.",
+    "before_start": "Season end cannot be before its start.",
+    "too_long": "Text is too long."
   }
 }

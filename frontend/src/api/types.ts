@@ -44,6 +44,61 @@ export type OtpVerifyResponse =
   | ({ is_new: false } & AuthResponse)
   | { is_new: true; signup_token: string }
 
+export type PowerSource = 'electric' | 'diesel'
+export type SlotMinutes = 60 | 90 | 120 | 180
+
+export interface Pump {
+  id: number
+  name: string
+  village: string
+  upazila: string
+  district: string
+  power_source: PowerSource
+  hourly_rate: number
+  slot_minutes: SlotMinutes
+  open_time: string // HH:MM
+  close_time: string // HH:MM
+  season_start: string // YYYY-MM-DD
+  season_end: string
+  is_active: boolean
+  slot_count: number
+  owner: UserMini
+  plan_active: boolean
+}
+
+export type PumpInput = Omit<Pump, 'id' | 'slot_count' | 'owner' | 'plan_active'>
+
+export interface Plot {
+  id: number
+  name: string
+  area_decimal: number
+  pump_id: number | null
+  pump_name: string | null
+  is_default: boolean
+  number: number
+}
+
+export interface PlotInput {
+  name: string
+  area_decimal: number
+  pump_id: number | null
+  is_default?: boolean
+}
+
+export type SlotState = 'free' | 'taken' | 'mine' | 'past' | 'closed'
+
+export interface Slot {
+  slot_no: number
+  start: string
+  end: string
+  state: SlotState
+}
+
+export interface SlotsResponse {
+  date: string
+  slots: Slot[]
+}
+
 export type SubscriptionStatus = 'UNREGISTERED' | 'PENDING' | 'REGISTERED'
 
 export interface Subscription {

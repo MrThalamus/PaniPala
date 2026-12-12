@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/health/", core_views.health, name="health"),
     path("api/applink/", include("apps.applink.urls")),
     path("api/", include("apps.accounts.urls")),
+    path("api/", include("apps.pumps.urls")),
     # Dev tools: the views return 404 unless DEV_TOOLS_ENABLED=1.
     path("api/dev/sms/", core_views.dev_sms, name="dev-sms"),
     path("api/dev/sms/inbound/", core_views.dev_sms_inbound, name="dev-sms-inbound"),

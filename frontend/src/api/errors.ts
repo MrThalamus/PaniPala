@@ -8,3 +8,14 @@ export function errorMessage(t: TFunction, err: unknown): string {
   }
   return t('error.generic')
 }
+
+/** Per-field messages of a `validation_error` (codes -> `field_error.<code>`). */
+export function fieldErrors(t: TFunction, err: unknown): Record<string, string> {
+  if (!(err instanceof ApiError) || err.code !== 'validation_error') return {}
+  const out: Record<string, string> = {}
+  for (const [field, codes] of Object.entries(err.fields)) {
+    const code = Array.isArray(codes) ? String(codes[0]) : String(codes)
+    out[field] = t(`field_error.${code}`, { defaultValue: t('field_error.invalid') })
+  }
+  return out
+}

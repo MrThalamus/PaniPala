@@ -7,6 +7,11 @@ import type {
   ListResponse,
   OtpRequestResponse,
   OtpVerifyResponse,
+  Plot,
+  PlotInput,
+  Pump,
+  PumpInput,
+  SlotsResponse,
   SmsMessage,
   Subscription,
   SubscriptionStatus,
@@ -32,6 +37,29 @@ export const getMe = () => apiFetch<User>('me/')
 
 export const patchMe = (body: Partial<Pick<User, 'name' | 'language'>>) =>
   apiFetch<User>('me/', { method: 'PATCH', body })
+
+// --- pumps & plots ---
+export const listPumps = (q?: string) =>
+  apiFetch<ListResponse<Pump>>(`pumps/${q ? `?q=${encodeURIComponent(q)}` : ''}`)
+
+export const getPump = (id: number) => apiFetch<Pump>(`pumps/${id}/`)
+
+export const createPump = (body: PumpInput) => apiFetch<Pump>('pumps/', { method: 'POST', body })
+
+export const updatePump = (id: number, body: Partial<PumpInput>) =>
+  apiFetch<Pump>(`pumps/${id}/`, { method: 'PATCH', body })
+
+export const pumpSlots = (id: number, date: string) =>
+  apiFetch<SlotsResponse>(`pumps/${id}/slots/?date=${encodeURIComponent(date)}`)
+
+export const listPlots = () => apiFetch<ListResponse<Plot>>('plots/')
+
+export const createPlot = (body: PlotInput) => apiFetch<Plot>('plots/', { method: 'POST', body })
+
+export const updatePlot = (id: number, body: Partial<PlotInput>) =>
+  apiFetch<Plot>(`plots/${id}/`, { method: 'PATCH', body })
+
+export const deletePlot = (id: number) => apiFetch<null>(`plots/${id}/`, { method: 'DELETE' })
 
 // --- dev tools ---
 export const devSms = (phone?: string) =>

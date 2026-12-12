@@ -1,4 +1,9 @@
+import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { listPumps } from './api/endpoints.ts'
+import Spinner from './components/ui/Spinner.tsx'
+import Plots from './pages/farmer/Plots.tsx'
+import PumpForm from './pages/owner/PumpForm.tsx'
 import { homeFor, useAuth } from './auth/AuthContext.tsx'
 import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx'
 import AppShell from './components/layout/AppShell.tsx'
@@ -14,6 +19,14 @@ import FarmerHome from './pages/farmer/Home.tsx'
 import OwnerHome from './pages/owner/Home.tsx'
 
 const DEV_TOOLS = import.meta.env.VITE_DEV_TOOLS === '1'
+
+/** Owners without a pump start at the pump form (MASTER_PROMPT 10.1). */
+function OwnerHomeGate() {
+  const pumps = useQuery({ queryKey: ['pumps'], queryFn: () => listPumps() })
+  if (pumps.isPending) return <Spinner />
+  if (pumps.data && pumps.data.results.length === 0) return <Navigate to="/o/pumps/new" replace />
+  return <OwnerHome />
+}
 
 function RootRedirect() {
   const { user, ready } = useAuth()
@@ -34,9 +47,12 @@ export default function AppRoutes() {
       <Route element={<RequireRole><AppShell /></RequireRole>}>
         <Route path="/f" element={<RequireRole roles={['farmer']} />}>
           <Route index element={<FarmerHome />} />
+          <Route path="plots" element={<Plots />} />
         </Route>
         <Route path="/o" element={<RequireRole roles={['owner']} />}>
-          <Route index element={<OwnerHome />} />
+          <Route index element={<OwnerHomeGate />} />
+          <Route path="pumps/new" element={<PumpForm />} />
+          <Route path="pumps/:id" element={<PumpForm />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />

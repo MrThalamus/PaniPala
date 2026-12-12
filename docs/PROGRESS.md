@@ -109,3 +109,25 @@
 - `pytest -q` → 289 passed; `npm run build`; `npm test -- --run` → 1 passed.
 - Use made-up numbers in mock mode (OTP `123456`): owner `01912000001` → `/o`; farmer `01912000002` → `/f`; farmer opening `/o` is sent back to `/f`. Non-Banglalink (e.g. `01712000006`) shows the warning but works. Ask for a second code within 60 s → error with seconds. 6 wrong codes → "too many". OTP SMS visible on `/dev/sms`.
 - Admin: `/admin-login` with the superuser phone + password → `/admin`.
+
+## Phase 4 — Pumps, plots, profiles (12 Dec 2026)
+
+**Done**
+- Backend `pumps/`: `slots.py` (`slots_for`: free/taken/mine/past/closed), `serializers.py` (Pump shape of 7.1 with `owner`, `slot_count`, `plan_active`; Plot with `pump_id`, `pump_name`, `number`), `services.py` (create/update pump, create/update/delete plot with audit; default-plot rule; `plot_in_use`), `views.py` + `urls.py` (`pumps`, `pumps/{id}`, `pumps/{id}/slots`, `plots`, `plots/{id}`), scoping with 404.
+- Frontend: UI kit `components/ui/{Button,Card,Badge,Input,Select,Spinner,EmptyState,Segmented}.tsx`; `components/SlotGrid.tsx`; `pages/owner/PumpForm.tsx` (create/edit, slot length 60/90/120/180, time and date pickers, live slot preview and count, "my pumps" list, active toggle, day slots via SlotGrid); `pages/farmer/Plots.tsx` (list, add/edit, bigha/decimal switch, pump search, default, delete with confirm); owner with no pump → `/o/pumps/new`. `i18n/format.ts`: `digits`, `taka`, `timeRange`, `date`, `todayDhaka`. Field-error codes translated via `field_error.*`.
+- 328 backend tests (39 new).
+
+**Assumptions / deviations**
+- Field errors are returned as codes (`required`, `max_value`, `invalid_choice`, `after_open`, …), converted in `pumps/views.valid()` without changing `core/exceptions.py`.
+- Slot state precedence: closed → mine (farmer's own active booking, even if past) → past (`slot_start <= now`) → taken → free. Owners see their pump's booked slots as `taken`.
+- Farmers list/see only active pumps (an inactive pump's detail is 404 for farmers). Owners see all their pumps. Admins see all pumps but get 403 on slots (spec: F, O).
+- A plot with any booking (not only active ones) cannot be deleted: bookings and bills reference it (`plot_in_use`).
+- Owners may register more than one pump; the "Pump" menu item opens `/o/pumps/new`, which lists existing pumps with Edit links.
+- `components/ui/Segmented.tsx` added (two-option toggles). Modal and Toast come when first needed.
+- `pages/Settings.tsx` already had name + language from Phase 3; unchanged.
+
+**How to verify**
+- `pytest -q` → 328 passed; `npm run build`; `npm test -- --run` → 1 passed.
+- New owner (e.g. `01912000001`, OTP `123456`) lands on `/o/pumps/new`. Enter "Rahim Mia pump", 06:00–18:00, 120 min, ৳100 → preview shows 6 slots → Register → edit page with day slots.
+- Farmer (`01912000002`) → More → জমি: add "উত্তর জমি" 2 বিঘা (= 66 শতাংশ) with that pump (first plot = default), add a second plot.
+- `GET /api/pumps/{id}/slots/?date=YYYY-MM-DD` → 6 slots.
