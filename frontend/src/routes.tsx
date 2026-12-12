@@ -2,7 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { listPumps } from './api/endpoints.ts'
 import Spinner from './components/ui/Spinner.tsx'
+import Notifications from './pages/Notifications.tsx'
+import Book from './pages/farmer/Book.tsx'
+import BookingDetail from './pages/farmer/BookingDetail.tsx'
+import Bookings from './pages/farmer/Bookings.tsx'
 import Plots from './pages/farmer/Plots.tsx'
+import Inbox from './pages/owner/Inbox.tsx'
 import PumpForm from './pages/owner/PumpForm.tsx'
 import { homeFor, useAuth } from './auth/AuthContext.tsx'
 import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx'
@@ -48,16 +53,21 @@ export default function AppRoutes() {
         <Route path="/f" element={<RequireRole roles={['farmer']} />}>
           <Route index element={<FarmerHome />} />
           <Route path="plots" element={<Plots />} />
+          <Route path="book" element={<Book />} />
+          <Route path="bookings" element={<Bookings />} />
+          <Route path="bookings/:id" element={<BookingDetail />} />
         </Route>
         <Route path="/o" element={<RequireRole roles={['owner']} />}>
           <Route index element={<OwnerHomeGate />} />
           <Route path="pumps/new" element={<PumpForm />} />
           <Route path="pumps/:id" element={<PumpForm />} />
+          <Route path="inbox" element={<Inbox />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />
         </Route>
         <Route path="/settings" element={<Settings />} />
+        <Route path="/notifications" element={<RequireRole roles={['farmer', 'owner']}><Notifications /></RequireRole>} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

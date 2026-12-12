@@ -131,3 +131,27 @@
 - New owner (e.g. `01912000001`, OTP `123456`) lands on `/o/pumps/new`. Enter "Rahim Mia pump", 06:00–18:00, 120 min, ৳100 → preview shows 6 slots → Register → edit page with day slots.
 - Farmer (`01912000002`) → More → জমি: add "উত্তর জমি" 2 বিঘা (= 66 শতাংশ) with that pump (first plot = default), add a second plot.
 - `GET /api/pumps/{id}/slots/?date=YYYY-MM-DD` → 6 slots.
+
+## Phase 5 — Booking calendar and owner inbox (12 Dec 2026)
+
+**Done**
+- Backend `bookings/services.py` (create/confirm/remove/cancel via `state.transition`, then `notify`; R5 priority flag on create), `serializers.py` (Booking + TurnEvent shapes of 7.1), `views.py`/`urls.py` (`bookings` list/create with `date/status/pump/upcoming` filters, detail with `events`, `confirm`, `remove`, `cancel`; scoping 404, role 403).
+- `notifications/`: `notify()` (in-app + SMS via template in the user's language, `SMS_ENABLED`, `SMS_FORCE_ENGLISH`), `templates.py` (booking_confirmed, booking_removed in bn + en; dates `6 Feb`), `notifications` + `notifications/read-all` endpoints. `booking_confirmed` SMS only if the farmer was not seen in the last 24 h.
+- Frontend: `pages/farmer/Book.tsx` (pump → 15-day date strip → SlotGrid → plot → submit; paused pumps flagged; slot_taken refreshes slots), `Bookings.tsx` (upcoming/past tabs), `BookingDetail.tsx` (details, locked rate, removal reason, cancel with 2 h rule + confirm dialog), `pages/owner/Inbox.tsx` (requests priority first with badge, farmer name/phone/plot/area/slot, Confirm, Remove dialog with presets + text, confirmed upcoming list), `pages/Notifications.tsx` (renders `notif.<kind>`, marks read on open), notification bell with unread count (polls 30 s). New `components/ui/Modal.tsx`, `components/BookingStatusBadge.tsx`; `format.ts`: `timeOf`, `dayParts`, `addDays`.
+- 357 backend tests (29 new).
+
+**Assumptions / deviations**
+- **`backend/config/urls.py` changed** (2 `include` lines for bookings and notifications) although not in the Phase 5 file list: the new endpoints need it.
+- Notifications are sent from `bookings/services.py` after the transition (state.py unchanged; `on_transition` hook stays a no-op).
+- `POST bookings` with an inactive/unknown pump or another farmer's plot → `validation_error` `does_not_exist` (not 404).
+- Removal reason sent to the API = chosen preset text (in the owner's language) + optional free text; "Other" requires text. SMS reason is cut to 60 characters to stay within 2 segments.
+- Notifications page marks all as read when opened (new items stay highlighted for that visit).
+- Owner "Confirmed upcoming" list in the inbox also allows Remove (R10 allows confirmed bookings).
+
+**How to verify**
+- `pytest -q` → 357 passed; `npm run build`; `npm test -- --run` → 1 passed.
+- Owner (with pump from Phase 4; the owner's Subscription must be `REGISTERED` — use `/dev/sms` "Simulate subscription notify" with the owner's number and REGISTERED, or set `SUBSCRIPTION_REQUIRED=0`).
+- Farmer → বুকিং → choose tomorrow, slot 3 → send. Owner → অনুরোধ → নিশ্চিত করুন. Farmer → booking shows নিশ্চিত, rate ৳১০০ locked.
+- Second farmer: slot 3 shows বুক করা; API returns 409 `slot_taken`.
+- Owner removes a booking with a reason → farmer gets notification + SMS on `/dev/sms`.
+- Cancel within 2 h of the slot is blocked (UI message + API 409).

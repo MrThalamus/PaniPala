@@ -99,6 +99,62 @@ export interface SlotsResponse {
   slots: Slot[]
 }
 
+export type BookingStatus =
+  | 'requested' | 'confirmed' | 'running' | 'paused' | 'completed' | 'cancelled' | 'removed' | 'no_show'
+
+export interface Booking {
+  id: number
+  code: string
+  pump: { id: number; name: string }
+  farmer: UserMini
+  plot: { id: number; name: string; area_decimal: number }
+  date: string
+  slot_no: number
+  slot_start: string
+  slot_end: string
+  status: BookingStatus
+  locked_rate: number | null
+  removal_reason: string
+  source: 'app' | 'sms'
+  is_priority: boolean
+  started_at: string | null
+  ended_at: string | null
+  bill_id: number | null
+  created_at: string
+}
+
+export type TurnEventType = 'start' | 'pause' | 'resume' | 'stop'
+
+export interface TurnEvent {
+  id: number
+  type: TurnEventType
+  reason: string
+  note: string
+  effective_time: string
+  source: 'app' | 'sms' | 'offline_sync' | 'system'
+  clock_flag: boolean
+  actor_name: string
+}
+
+export interface BookingDetail extends Booking {
+  events: TurnEvent[]
+}
+
+export interface BookingQuery {
+  date?: string
+  status?: string
+  pump?: number
+  upcoming?: boolean
+}
+
+export interface AppNotification {
+  id: number
+  kind: string
+  params: Record<string, string | number | boolean | null>
+  read_at: string | null
+  created_at: string
+}
+
 export type SubscriptionStatus = 'UNREGISTERED' | 'PENDING' | 'REGISTERED'
 
 export interface Subscription {

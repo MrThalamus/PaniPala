@@ -40,6 +40,27 @@ export function date(isoDate: string, lang: string): string {
     .format(new Date(`${isoDate}T00:00:00Z`))
 }
 
+/** Time of day (HH:MM, 24 h, Dhaka) of an ISO datetime. */
+export function timeOf(iso: string, lang: string): string {
+  const s = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(new Date(iso))
+  return digits(s, lang)
+}
+
+/** Short weekday + day + month for a YYYY-MM-DD date. */
+export function dayParts(isoDate: string, lang: string): { weekday: string; day: string; month: string } {
+  const d = new Date(`${isoDate}T00:00:00Z`)
+  const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale(lang), { timeZone: 'UTC', ...o }).format(d)
+  return { weekday: fmt({ weekday: 'short' }), day: fmt({ day: 'numeric' }), month: fmt({ month: 'short' }) }
+}
+
+/** YYYY-MM-DD plus `days`. */
+export function addDays(isoDate: string, days: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
 /** Today's date in Dhaka as YYYY-MM-DD. */
 export function todayDhaka(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())

@@ -1,6 +1,10 @@
 import { apiFetch } from './client.ts'
 import type {
+  AppNotification,
   AuthResponse,
+  Booking,
+  BookingDetail,
+  BookingQuery,
   Health,
   JobCounts,
   Language,
@@ -60,6 +64,34 @@ export const updatePlot = (id: number, body: Partial<PlotInput>) =>
   apiFetch<Plot>(`plots/${id}/`, { method: 'PATCH', body })
 
 export const deletePlot = (id: number) => apiFetch<null>(`plots/${id}/`, { method: 'DELETE' })
+
+// --- bookings ---
+export const listBookings = (q: BookingQuery = {}) => {
+  const p = new URLSearchParams()
+  if (q.date) p.set('date', q.date)
+  if (q.status) p.set('status', q.status)
+  if (q.pump) p.set('pump', String(q.pump))
+  if (q.upcoming) p.set('upcoming', '1')
+  const qs = p.toString()
+  return apiFetch<ListResponse<Booking>>(`bookings/${qs ? `?${qs}` : ''}`)
+}
+
+export const createBooking = (body: { pump_id: number; plot_id: number; date: string; slot_no: number }) =>
+  apiFetch<Booking>('bookings/', { method: 'POST', body })
+
+export const getBooking = (id: number) => apiFetch<BookingDetail>(`bookings/${id}/`)
+
+export const confirmBooking = (id: number) => apiFetch<Booking>(`bookings/${id}/confirm/`, { method: 'POST' })
+
+export const removeBooking = (id: number, reason: string) =>
+  apiFetch<Booking>(`bookings/${id}/remove/`, { method: 'POST', body: { reason } })
+
+export const cancelBooking = (id: number) => apiFetch<Booking>(`bookings/${id}/cancel/`, { method: 'POST' })
+
+// --- notifications ---
+export const listNotifications = () => apiFetch<ListResponse<AppNotification>>('notifications/')
+
+export const readAllNotifications = () => apiFetch<{ ok: true }>('notifications/read-all/', { method: 'POST' })
 
 // --- dev tools ---
 export const devSms = (phone?: string) =>

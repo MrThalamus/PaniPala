@@ -68,7 +68,11 @@
     "token_not_valid": "Your session ended. Please log in again.",
     "not_authenticated": "Please log in again.",
     "permission_denied": "You are not allowed to do this.",
-    "plot_in_use": "This plot has bookings, so it cannot be deleted."
+    "plot_in_use": "This plot has bookings, so it cannot be deleted.",
+    "slot_taken": "Someone just took this slot. Choose another.",
+    "too_late_to_cancel": "Less than 2 hours to the slot, so it cannot be cancelled.",
+    "plan_inactive": "The owner's plan is paused, so bookings and turns cannot start now.",
+    "invalid_transition": "This cannot be done in the current state."
   },
   "sms": {
     "status": {
@@ -238,6 +242,97 @@
     "after_open": "Closing time must be after opening time.",
     "too_short_for_slot": "Opening hours must fit at least one slot.",
     "before_start": "Season end cannot be before its start.",
-    "too_long": "Text is too long."
+    "too_long": "Text is too long.",
+    "out_of_window": "Choose a date within 14 days from today.",
+    "out_of_season": "The date is outside the pump's season.",
+    "past": "This slot has already started.",
+    "not_yours": "This is not yours."
+  },
+  "status": {
+    "booking": {
+      "requested": "Requested",
+      "confirmed": "Confirmed",
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Completed",
+      "cancelled": "Cancelled (farmer)",
+      "removed": "Removed (owner)",
+      "no_show": "No-show"
+    }
+  },
+  "book": {
+    "title": "Book a turn",
+    "pump": "Pump",
+    "date": "Date",
+    "slot": "Time (slot)",
+    "plot": "For which plot",
+    "today": "Today",
+    "pump_info": "Rate {{rate}}/hour · Owner {{owner}}",
+    "pump_paused": "paused",
+    "pump_paused_body": "This pump owner's plan is paused, so it cannot take bookings right now.",
+    "no_free_slot": "No free slot on this day. Try another day.",
+    "summary": "{{pump}} · {{date}} · {{time}}",
+    "choose_slot_hint": "Choose a free slot.",
+    "submit": "Send booking request",
+    "after_submit": "You will be told when the owner confirms.",
+    "need_plot_title": "Add a plot first",
+    "need_plot_body": "You need at least one plot to book."
+  },
+  "bookings": {
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "empty_upcoming": "No upcoming bookings.",
+    "empty_past": "No past bookings."
+  },
+  "booking": {
+    "code": "Booking {{code}}",
+    "code_label": "Booking code",
+    "pump": "Pump",
+    "plot": "Plot",
+    "slot": "Slot",
+    "when": "When",
+    "rate": "Rate",
+    "rate_locked": "{{rate}}/hour (locked)",
+    "rate_pending": "Set when the owner confirms",
+    "created": "Booking request sent.",
+    "waiting_owner": "Waiting for the owner to confirm.",
+    "removed_reason": "The owner removed this booking. Reason: {{reason}}",
+    "priority_note": "Your last turn was stopped by a long outage, so this request gets priority.",
+    "cancel": "Cancel booking",
+    "cancel_hint": "You can cancel until 2 hours before the slot starts.",
+    "cancel_too_late": "Less than 2 hours to the slot, so it can no longer be cancelled.",
+    "cancel_confirm_title": "Cancel this booking?",
+    "cancel_confirm_body": "Your {{date}} {{time}} turn will be cancelled.",
+    "cancel_yes": "Yes, cancel"
+  },
+  "inbox": {
+    "title": "Booking requests",
+    "empty": "No new requests.",
+    "priority": "Priority",
+    "confirm": "Confirm",
+    "remove": "Remove",
+    "confirmed_title": "Confirmed upcoming bookings",
+    "confirmed_empty": "No confirmed upcoming bookings.",
+    "remove_title": "Remove booking",
+    "remove_body": "{{name}}'s booking will be removed and they will get an SMS.",
+    "reason_label": "Reason",
+    "reason_text_required": "Write the reason",
+    "reason_text_optional": "Anything to add (optional)",
+    "reason": {
+      "pump_repair": "Pump repair",
+      "double_booked": "Slot double-booked",
+      "other": "Other reason"
+    }
+  },
+  "notifications": {
+    "empty": "No notifications.",
+    "unknown": "New update",
+    "bell_unread": "{{n}} new notifications"
+  },
+  "notif": {
+    "booking_requested": "{{farmer}} asked for {{date}} {{start}}–{{end}} ({{pump}}).",
+    "booking_confirmed": "Your {{date}} {{start}}–{{end}} turn is confirmed. Rate {{rate}}/hour.",
+    "booking_removed": "The owner removed your {{date}} {{start}}–{{end}} booking. Reason: {{reason}}",
+    "booking_cancelled": "{{farmer}} cancelled the {{date}} {{start}}–{{end}} booking."
   }
 }

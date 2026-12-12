@@ -1,4 +1,4 @@
-"""Notification services. Phase 2: `send_sms` only (notify() arrives in Phase 5)."""
+"""Notification services: in-app notifications + SMS (MASTER_PROMPT 6.7)."""
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -6,7 +6,27 @@ from django.contrib.auth import get_user_model
 from apps.applink.base import STATUS_OK, ApplinkError, ApplinkUnavailable
 from apps.applink.client import get_client
 from apps.applink.models import SmsMessage
+from apps.core import timeutil
 from apps.core.phone import normalize_phone
+
+from .models import Notification
+from .templates import render
+
+
+def notify(user, kind: str, params: dict, sms: bool) -> Notification:
+    """Create an in-app notification and, if `sms` and SMS_ENABLED, send the SMS template.
+    SMS failures never raise (the message is stored as failed and retried by the jobs runner)."""
+    note = Notification.objects.create(user=user, kind=kind, params=params)
+    if sms and settings.SMS_ENABLED:
+        lang = "en" if settings.SMS_FORCE_ENGLISH else (user.language or "bn")
+        body = render(kind, lang, params)
+        if body:
+            send_sms(user, body, kind=kind)
+    return note
+
+
+def mark_all_read(user) -> int:
+    return Notification.objects.filter(user=user, read_at__isnull=True).update(read_at=timeutil.now())
 
 
 def send_sms(user_or_phone, body: str, kind: str = "") -> SmsMessage:
