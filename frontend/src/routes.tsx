@@ -1,18 +1,47 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { homeFor, useAuth } from './auth/AuthContext.tsx'
+import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx'
 import AppShell from './components/layout/AppShell.tsx'
-import Home from './pages/Home.tsx'
 import NotFound from './pages/NotFound.tsx'
+import Settings from './pages/Settings.tsx'
+import AdminDashboard from './pages/admin/Dashboard.tsx'
+import AdminLogin from './pages/auth/AdminLogin.tsx'
+import Login from './pages/auth/Login.tsx'
+import Otp from './pages/auth/Otp.tsx'
+import Register from './pages/auth/Register.tsx'
 import SmsInbox from './pages/dev/SmsInbox.tsx'
+import FarmerHome from './pages/farmer/Home.tsx'
+import OwnerHome from './pages/owner/Home.tsx'
 
 const DEV_TOOLS = import.meta.env.VITE_DEV_TOOLS === '1'
 
-// Role routes (/f, /o, /admin) arrive in Phase 3.
+function RootRedirect() {
+  const { user, ready } = useAuth()
+  if (!ready) return <FullPageSpinner />
+  return <Navigate to={user ? homeFor(user.role) : '/login'} replace />
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route path="/" element={<RootRedirect />} />
+      <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
+      <Route path="/otp" element={<PublicOnly><Otp /></PublicOnly>} />
+      <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
+      <Route path="/admin-login" element={<PublicOnly><AdminLogin /></PublicOnly>} />
       {DEV_TOOLS && <Route path="/dev/sms" element={<SmsInbox />} />}
-      <Route element={<AppShell />}>
-        <Route index element={<Home />} />
+
+      <Route element={<RequireRole><AppShell /></RequireRole>}>
+        <Route path="/f" element={<RequireRole roles={['farmer']} />}>
+          <Route index element={<FarmerHome />} />
+        </Route>
+        <Route path="/o" element={<RequireRole roles={['owner']} />}>
+          <Route index element={<OwnerHome />} />
+        </Route>
+        <Route path="/admin" element={<RequireRole roles={['admin']} />}>
+          <Route index element={<AdminDashboard />} />
+        </Route>
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

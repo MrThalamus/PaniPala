@@ -86,3 +86,26 @@
 - Run backend + frontend, open http://localhost:5173/dev/sms. Simulate SMS from `01896229708` with `PANI HELP` → reply "PaniPala: command received"; both messages appear in the list within 5 s.
 - `curl -X POST http://localhost:8000/api/applink/sms/receive/` → 403; with `?token=change-me` (value from `.env`) → `{"statusCode":"S1000",...}`. Django admin → Applink call logs shows the inbound rows, passwords as `***`.
 - Set `DEV_TOOLS_ENABLED=0` in `backend/.env`, restart → `/api/dev/sms/` returns 404.
+
+## Phase 3 — OTP auth, registration, roles (12 Dec 2026)
+
+**Done**
+- Backend `accounts/services.py`, `views.py`, `urls.py`, `serializers.py`: `auth/otp/request`, `auth/otp/verify`, `auth/register`, `auth/refresh`, `auth/admin-login`, `me` (GET/PATCH) as in 7.2. OTP valid 5 min, max 5 verify attempts, signup token 15 min, one phone = one role (409 `phone_exists`), owners get `Subscription(UNREGISTERED)`, `otp_verified_at` set on every successful verify (R12), `applink_subscription_status` stored.
+- `core/throttles.py` (DB-based: 1/60 s and 5/h per phone, 20/h per IP → 429 `rate_limited` + `retry_after`), `core/permissions.py` (`IsFarmer`, `IsOwner`, `IsAdminRole`, `IsFarmerOrOwner`), `core/middleware.py` (`last_seen_at` at most every 5 min).
+- JWT: access 30 min, refresh 7 days, rotation on refresh; refresh refused for inactive users.
+- Frontend: `api/client.ts` (JWT header, one shared refresh on 401, logout event), `api/errors.ts` (`error.<code>` with fields), `auth/AuthContext.tsx` (session restore, language sync to `/me`), `auth/RequireRole.tsx` (+ `PublicOnly`), pages Login (Banglalink warning), Otp (6 boxes, paste, auto-submit, resend after 60 s, demo hint when `VITE_DEV_TOOLS=1`), Register (role cards, name, language), AdminLogin, Settings (name, language, server mode, logout), placeholder role homes. Role-aware AppShell: farmer/owner bottom nav with a "More" sheet, admin 5-item bottom nav, sidebar ≥ md, notification bell.
+- 289 backend tests (47 new).
+
+**Assumptions / deviations**
+- `request_id` = signed OtpRequest id (opaque). Non-digit codes count as an attempt and return `otp_invalid`.
+- New error codes not in the spec: `otp_request_failed` (Applink refused the OTP request), `signup_token_invalid`, `invalid_credentials` (admin login, always 401), `account_disabled` (inactive user verifies OTP, 403), `token_not_valid` (refresh).
+- No refresh-token blacklist (old refresh tokens stay valid until expiry); avoids logging out a second tab that refreshes at the same moment. Can be added with `token_blacklist` later.
+- Language toggle while logged in PATCHes `/me` from `AuthContext` (the toggle component itself is unchanged).
+- Helper files: `auth/phone.ts`, `auth/pending.ts` (sessionStorage for the login flow), `pages/auth/AuthLayout.tsx`. The Phase 0 `pages/Home.tsx` was removed; `/` now redirects by role or to `/login`.
+- Owner redirect to `/o/pumps/new` when no pump is in Phase 4 (spec). Nav links to pages of later phases show Not Found for now.
+- pytest ignores PyJWT's short-key warning caused by `DJANGO_SECRET_KEY=change-me`. Use a long random key outside local dev.
+
+**How to verify**
+- `pytest -q` → 289 passed; `npm run build`; `npm test -- --run` → 1 passed.
+- Use made-up numbers in mock mode (OTP `123456`): owner `01912000001` → `/o`; farmer `01912000002` → `/f`; farmer opening `/o` is sent back to `/f`. Non-Banglalink (e.g. `01712000006`) shows the warning but works. Ask for a second code within 60 s → error with seconds. 6 wrong codes → "too many". OTP SMS visible on `/dev/sms`.
+- Admin: `/admin-login` with the superuser phone + password → `/admin`.

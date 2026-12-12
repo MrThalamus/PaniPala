@@ -1,6 +1,10 @@
-// Minimal fetch wrapper (Phase 0). JWT + refresh handling is added in Phase 3.
-export const API_BASE_URL: string =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+// fetch wrapper: adds the JWT, refreshes once on 401, throws ApiError{status, code, message, fields}.
+
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+
+const ACCESS_KEY = 'panipala.access'
+const REFRESH_KEY = 'panipala.refresh'
+export const LOGOUT_EVENT = 'panipala:logout'
 
 export class ApiError extends Error {
   status: number
@@ -15,21 +19,87 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiFetch<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  let res: Response
+export const tokens = {
+  access: () => localStorage.getItem(ACCESS_KEY),
+  refresh: () => localStorage.getItem(REFRESH_KEY),
+  set(access: string, refresh: string) {
+    localStorage.setItem(ACCESS_KEY, access)
+    localStorage.setItem(REFRESH_KEY, refresh)
+  },
+  clear() {
+    localStorage.removeItem(ACCESS_KEY)
+    localStorage.removeItem(REFRESH_KEY)
+  },
+}
+
+const url = (path: string) => `${API_BASE_URL}/api/${path.replace(/^\//, '')}`
+
+let refreshing: Promise<boolean> | null = null
+
+/** One refresh at a time; concurrent 401s wait for the same attempt. */
+function refreshTokens(): Promise<boolean> {
+  const refresh = tokens.refresh()
+  if (!refresh) return Promise.resolve(false)
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch(url('auth/refresh/'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh }),
+      })
+      if (!res.ok) return false
+      const data = (await res.json()) as { access: string; refresh?: string }
+      tokens.set(data.access, data.refresh ?? refresh)
+      return true
+    } catch {
+      return false
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
+function forceLogout() {
+  tokens.clear()
+  window.dispatchEvent(new Event(LOGOUT_EVENT))
+}
+
+export interface FetchOptions {
+  method?: string
+  body?: unknown
+}
+
+async function send(path: string, init: FetchOptions): Promise<Response> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  const access = tokens.access()
+  if (access) headers.Authorization = `Bearer ${access}`
   try {
-    res = await fetch(`${API_BASE_URL}/api/${path.replace(/^\//, '')}`, {
+    return await fetch(url(path), {
       method: init.method ?? 'GET',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     })
   } catch {
     throw new ApiError(0, 'network_error', 'Network error')
   }
-  const data = await res.json().catch(() => null)
+}
+
+export async function apiFetch<T>(path: string, init: FetchOptions = {}): Promise<T> {
+  let res = await send(path, init)
+  const isAuthCall = path.replace(/^\//, '').startsWith('auth/')
+  if (res.status === 401 && !isAuthCall && tokens.refresh()) {
+    if (await refreshTokens()) {
+      res = await send(path, init)
+    } else {
+      forceLogout()
+    }
+  }
+  const data = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) {
     const err = data?.error ?? {}
-    throw new ApiError(res.status, err.code ?? 'unknown_error', err.message ?? res.statusText, err.fields ?? {})
+    if (res.status === 401 && !isAuthCall && tokens.access()) forceLogout()
+    throw new ApiError(res.status, err.code ?? 'generic', err.message ?? res.statusText, err.fields ?? {})
   }
   return data as T
 }

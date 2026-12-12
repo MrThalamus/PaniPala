@@ -11,7 +11,20 @@
     "more": "More",
     "notifications": "Notifications",
     "settings": "Settings",
-    "main": "Main menu"
+    "main": "Main menu",
+    "plots": "Plots",
+    "bookings": "Bookings",
+    "today": "Today",
+    "inbox": "Requests",
+    "dues": "Dues",
+    "payments": "Payments",
+    "pump": "Pump",
+    "subscription": "Owner plan",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "pumps": "Pumps",
+    "sms": "SMS",
+    "audit": "Audit"
   },
   "common": {
     "loading": "Loading…",
@@ -25,7 +38,10 @@
     "language": "Language",
     "switch_language": "View in Bangla",
     "not_found": "Page not found",
-    "go_home": "Back to home"
+    "go_home": "Back to home",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved"
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
@@ -33,7 +49,20 @@
     "not_found": "Not found.",
     "validation_error": "Some information is not valid. Please check.",
     "invalid_phone": "Enter a valid mobile number (01XXXXXXXXX).",
-    "forbidden": "You are not allowed to do this."
+    "forbidden": "You are not allowed to do this.",
+    "rate_limited": "Too many tries. Please wait {{retry_after}} seconds and try again.",
+    "otp_invalid": "That code is not correct.",
+    "otp_expired": "The code has expired. Ask for a new one.",
+    "otp_too_many_attempts": "Too many wrong codes. Ask for a new one.",
+    "otp_request_failed": "Could not send the code. Please try again.",
+    "applink_unavailable": "The SMS service is not available right now. Please try again later.",
+    "phone_exists": "This number already has an account. Please log in.",
+    "signup_token_invalid": "Your verification expired. Please log in again.",
+    "invalid_credentials": "Wrong phone number or password.",
+    "account_disabled": "This account is disabled.",
+    "token_not_valid": "Your session ended. Please log in again.",
+    "not_authenticated": "Please log in again.",
+    "permission_denied": "You are not allowed to do this."
   },
   "sms": {
     "status": {
@@ -62,5 +91,56 @@
     "run_jobs": "Scheduled jobs",
     "run_jobs_button": "Run jobs now",
     "no_jobs": "No jobs added yet."
+  },
+  "role": {
+    "farmer": "Farmer",
+    "owner": "Pump owner",
+    "admin": "Admin"
+  },
+  "auth": {
+    "login_title": "Log in",
+    "login_subtitle": "We will send a code to your mobile number.",
+    "phone_label": "Mobile number",
+    "phone_help": "For example: 01912345678",
+    "non_banglalink": "Applink works only with Banglalink (019/014) numbers.",
+    "send_code": "Send code",
+    "admin_login_link": "Admin login",
+    "otp_title": "Enter the code",
+    "otp_label": "6-digit code",
+    "otp_digit": "Code digit {{n}}",
+    "code_sent_to": "We sent a code to {{phone}}.",
+    "change_number": "Change number",
+    "demo_otp": "Demo code: {{code}}",
+    "verify": "Verify",
+    "resend_in": "You can ask for a new code in {{seconds}} s",
+    "resend": "Send a new code",
+    "register_title": "New account",
+    "register_subtitle": "{{phone}} is verified. Who are you?",
+    "choose_role": "Who are you?",
+    "role_farmer_hint": "I book turns and take water",
+    "role_owner_hint": "I run a pump and supply water",
+    "role_required": "Choose one.",
+    "role_once": "One phone number can have only one role.",
+    "name_label": "Your name",
+    "name_required": "Enter your name.",
+    "create_account": "Create account",
+    "admin_title": "Admin login",
+    "admin_subtitle": "Enter your phone number and password.",
+    "password_label": "Password",
+    "log_in": "Log in",
+    "back_to_otp_login": "Back to code login"
+  },
+  "home": {
+    "welcome": "Welcome, {{name}}",
+    "farmer_intro": "Here you will book turns, watch your turn live and check your bills. Coming soon.",
+    "owner_intro": "Here you will run your pump, bookings, turns and dues. Coming soon.",
+    "admin_intro": "Statistics are coming soon. Use the Django admin for now.",
+    "django_admin": "Open Django admin"
+  },
+  "settings": {
+    "profile": "Profile",
+    "phone": "Phone",
+    "role": "Role",
+    "logout": "Log out"
   }
 }

@@ -6,6 +6,44 @@ export interface Health {
   time: string
 }
 
+export type Role = 'farmer' | 'owner' | 'admin'
+export type Language = 'bn' | 'en'
+
+export interface User {
+  id: number
+  phone: string
+  role: Role
+  name: string
+  language: Language
+  is_banglalink: boolean
+}
+
+export interface UserMini {
+  id: number
+  name: string
+  phone: string
+}
+
+export interface AuthTokens {
+  access: string
+  refresh: string
+}
+
+export interface AuthResponse extends AuthTokens {
+  user: User
+}
+
+export interface OtpRequestResponse {
+  request_id: string
+  expires_in: number
+  is_banglalink: boolean
+  warning: null | 'non_banglalink'
+}
+
+export type OtpVerifyResponse =
+  | ({ is_new: false } & AuthResponse)
+  | { is_new: true; signup_token: string }
+
 export type SubscriptionStatus = 'UNREGISTERED' | 'PENDING' | 'REGISTERED'
 
 export interface Subscription {
