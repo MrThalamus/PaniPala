@@ -41,6 +41,7 @@
 - Error codes where section 5 says only "else DomainError": wrong actor → `forbidden` (403; views will return 404 for out-of-scope objects first); bad input on create/remove/pause → `validation_error` (400) with `fields`, e.g. `{"date": ["out_of_window"|"out_of_season"]}`, `{"slot_no": ["invalid"|"past"]}`, `{"plot": ["not_yours"]}`, `{"reason": ["required"|"invalid"]}`; inactive pump and wrong status → `invalid_transition` (409). Start on a future date → `too_early_to_start`; on a past date → `invalid_transition`.
 - `owner_plan_active()` lives in `subscriptions/models.py` (read helper; services come in Phase 10).
 - `User` has `created_at` in addition to `date_joined`; `name` is optional (blank) so `createsuperuser` only asks phone + password. `User.save()` normalizes the phone and forces `is_staff = (role == admin)`.
+- `UserManager.get_by_natural_key` normalizes the phone, so admin login accepts `01…`, `+880…` or `880…` (fix after Alice's report: login with `01…` failed).
 - `Pump.slot_times(n)` and `Pump.in_season(d)` model helpers (needed to compute `slot_start/slot_end` on create). `Plot.number` is a property.
 - `TurnEvent` and `AuditLog` are append-only in code (save on existing row / delete raise `RuntimeError`).
 - Event timing rules of 6.3 are implemented in the state machine now (Phase 6 adds `client_uuid` duplicate handling and notifications).

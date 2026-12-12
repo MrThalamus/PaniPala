@@ -8,6 +8,14 @@ from apps.core.phone import is_banglalink, normalize_phone
 class UserManager(BaseUserManager):
     use_in_migrations = True
 
+    def get_by_natural_key(self, phone):
+        """Login lookups accept any phone format (01..., +880..., 880...)."""
+        try:
+            phone = normalize_phone(phone)
+        except Exception:
+            pass  # unknown format: fall through to an exact lookup (DoesNotExist)
+        return super().get_by_natural_key(phone)
+
     def create_user(self, phone, role, name="", password=None, **extra):
         user = self.model(phone=normalize_phone(phone), role=role, name=name, **extra)
         # Farmers and owners log in only with OTP: their password is unusable.

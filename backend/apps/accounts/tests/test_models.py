@@ -28,6 +28,19 @@ def test_create_superuser_is_admin():
     assert u.check_password("secret-123")
 
 
+@pytest.mark.parametrize("typed", ["01896229708", "+8801896229708", "8801896229708", "018-9622-9708"])
+def test_admin_login_accepts_any_phone_format(client, typed):
+    User.objects.create_superuser("01896229708", password="secret-123")
+    res = client.post("/admin/login/?next=/admin/", {"username": typed, "password": "secret-123"})
+    assert res.status_code == 302 and res.url == "/admin/"
+
+
+def test_admin_login_wrong_password_fails(client):
+    User.objects.create_superuser("01896229708", password="secret-123")
+    res = client.post("/admin/login/?next=/admin/", {"username": "01896229708", "password": "nope"})
+    assert res.status_code == 200  # form re-rendered with an error
+
+
 def test_is_staff_follows_role():
     u = User.objects.create_user("01412000003", role="farmer", name="Salma")
     u.is_staff = True
