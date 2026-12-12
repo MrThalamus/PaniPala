@@ -125,6 +125,15 @@ def live(request, pk):
 
 
 @api_view(["POST"])
+@permission_classes([IsFarmerOrOwner])
+def sync(request):
+    """Offline outbox: process queued actions in order (core/sync.py)."""
+    from apps.core.sync import process
+
+    return Response({"results": process(request.user, request.data.get("actions"))})
+
+
+@api_view(["POST"])
 @permission_classes([IsOwner])
 def events(request, pk):
     b = get_booking(request.user, pk)

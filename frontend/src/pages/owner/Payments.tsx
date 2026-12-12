@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { confirmPayment, createPayment, listPayments, listPumps, pumpFarmers, rejectPayment } from '../../api/endpoints.ts'
 import { errorMessage, fieldErrors } from '../../api/errors.ts'
 import type { Payment } from '../../api/types.ts'
-import { newUuid } from '../../api/uuid.ts'
+import { runOrQueue } from '../../offline/outbox.ts'
 import PaymentFields, { EMPTY_PAYMENT, type PaymentFieldValues } from '../../components/PaymentFields.tsx'
 import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
@@ -24,19 +24,22 @@ function RecordForm() {
   const farmers = useQuery({ queryKey: ['pumps', pump, 'farmers'], queryFn: () => pumpFarmers(pump!), enabled: pump !== null })
   const [farmerId, setFarmerId] = useState<number | null>(params.get('farmer') ? Number(params.get('farmer')) : null)
   const [fields, setFields] = useState<PaymentFieldValues>({ ...EMPTY_PAYMENT, amount: params.get('amount') ?? '' })
-  const [uuid, setUuid] = useState(newUuid)
-
   const record = useMutation({
-    mutationFn: () => createPayment({
-      pump_id: pump!, farmer_id: farmerId ?? undefined, amount_taka: Number(fields.amount), method: fields.method,
-      bkash_trx_id: fields.trx.trim() || undefined, note: fields.note.trim() || undefined, client_uuid: uuid,
-    }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['payments'] })
-      qc.invalidateQueries({ queryKey: ['ledger'] })
-      qc.invalidateQueries({ queryKey: ['bills'] })
+    mutationFn: () => {
+      const body = {
+        pump_id: pump!, farmer_id: farmerId ?? undefined, amount_taka: Number(fields.amount), method: fields.method,
+        bkash_trx_id: fields.trx.trim() || undefined, note: fields.note.trim() || undefined,
+      }
+      // Offline (or network error): queued with the same client_uuid, so it is recorded once.
+      return runOrQueue('payment_record', body, (clientUuid) => createPayment({ ...body, client_uuid: clientUuid }))
+    },
+    onSuccess: (res) => {
+      if (!res.queued) {
+        qc.invalidateQueries({ queryKey: ['payments'] })
+        qc.invalidateQueries({ queryKey: ['ledger'] })
+        qc.invalidateQueries({ queryKey: ['bills'] })
+      }
       setFields(EMPTY_PAYMENT)
-      setUuid(newUuid())
     },
   })
   const errors = fieldErrors(t, record.error)
@@ -60,7 +63,11 @@ function RecordForm() {
           {farmerList.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.phone.slice(2)})</option>)}
         </Select>
         <PaymentFields value={fields} onChange={setFields} errors={errors} />
-        {record.isSuccess && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900" aria-live="polite">{t('payment.recorded')}</p>}
+        {record.isSuccess && (
+          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900" aria-live="polite">
+            {record.data.queued ? t('offline.payment_queued') : t('payment.recorded')}
+          </p>
+        )}
         {record.isError && !Object.keys(errors).length && <p role="alert" className="text-red-700">{errorMessage(t, record.error)}</p>}
         <Button type="submit" block disabled={record.isPending || !farmerId || !(Number(fields.amount) > 0)}>
           {t('payment.record')}

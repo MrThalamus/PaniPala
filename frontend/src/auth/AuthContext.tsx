@@ -1,9 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LOGOUT_EVENT, tokens } from '../api/client.ts'
+import { ApiError, LOGOUT_EVENT, tokens } from '../api/client.ts'
 import { getMe, patchMe } from '../api/endpoints.ts'
 import type { AuthResponse, Language, Role, User } from '../api/types.ts'
+import { clearOutbox } from '../offline/outbox.ts'
+import { clearPersisted } from '../offline/persister.ts'
+
+const USER_KEY = 'panipala.user'
+
+function cachedUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    return raw ? (JSON.parse(raw) as User) : null
+  } catch {
+    return null
+  }
+}
 
 interface AuthValue {
   user: User | null
@@ -30,6 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (u: User | null) => {
       userRef.current = u
       setUserState(u)
+      // Cached so the app still opens after a reload without internet (Phase 11).
+      if (u) localStorage.setItem(USER_KEY, JSON.stringify(u))
+      else localStorage.removeItem(USER_KEY)
       if (u && i18n.language !== u.language) i18n.changeLanguage(u.language)
     },
     [i18n],
@@ -39,6 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokens.clear()
     setUser(null)
     queryClient.clear()
+    // Another person may log in on this phone: drop the offline cache and unsent actions.
+    void clearPersisted().catch(() => undefined)
+    void clearOutbox().catch(() => undefined)
   }, [queryClient, setUser])
 
   const signIn = useCallback(
@@ -55,7 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!tokens.access() && !tokens.refresh()) return
     getMe()
       .then(setUser)
-      .catch(() => tokens.clear())
+      .catch((err) => {
+        // Offline: keep the session and use the cached profile. Any other failure: log out.
+        const cached = cachedUser()
+        if (err instanceof ApiError && err.status === 0 && cached) setUser(cached)
+        else tokens.clear()
+      })
       .finally(() => setReady(true))
   }, [setUser])
 

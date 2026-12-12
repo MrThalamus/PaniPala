@@ -264,3 +264,25 @@
 - `pytest -q` → 512 passed; `npm run build`; `npm test -- --run` → 18 passed.
 - New owner (`01912000007`, OTP 123456) → register a pump → home shows the amber banner → মালিক প্ল্যান → "প্ল্যান চালু করুন" → confirm → status চালু (REGISTERED). Django admin → Applink call logs shows `/subscription/send` (outbound) and the notify callback (inbound). A farmer can now book this pump.
 - `/dev/sms` → "Simulate subscription notify" with the owner's number + UNREGISTERED → farmer's Book page shows the pump as "বন্ধ" and booking returns plan_inactive; the farmer's bills and ledger still load.
+
+## Phase 11 — PWA and offline (12 Dec 2026)
+
+**Done**
+- PWA: `vite-plugin-pwa` (autoUpdate, manifest "PaniPala", `lang: bn`, theme `#047857`, standalone, icons 192/512/maskable + apple-touch-icon), Workbox precache of the app shell (JS, CSS, HTML, self-hosted fonts, icons; 24 entries); no runtime cache for `/api/*`. Icons are a white water drop on emerald, generated as PNG by a dependency-free Node script.
+- `src/offline/`: `db.ts` (Dexie: `queryCache`, `outbox`), `persister.ts` (persists `dashboard`, `bookings`, `bills`, `ledger`, `plots`, `pumps/…/day` query results, 7-day max age, hydrated before first render), `outbox.ts` (queue, ordering, `runOrQueue`, `applyQueued` = server snapshot + queued turn events through `lib/billing.ts`), `sync.ts` (POST `/api/sync` on `online`, app start and every 30 s; ok → removed, failed → kept with error), `useOutbox.ts`. `components/OfflineBanner.tsx` ("Offline — actions will sync later", queued count, Send now, Not synced list with Discard).
+- TurnControl (Start/Pause/Resume/Stop), farmer BillDetail (Accept/Dispute) and owner Payments (Record) queue offline or on a network error with the same `client_uuid`; the turn timer keeps running from local events.
+- Backend `core/sync.py` + `POST /api/sync` (ordered, one transaction per action, same services, `source = offline_sync`, idempotent).
+- 521 backend tests (9 new), 25 frontend tests (7 new in `outbox.test.ts`).
+
+**Assumptions / deviations**
+- **Files outside the Phase 11 list:** `backend/apps/bookings/urls.py` (route for `sync/`), `frontend/src/auth/AuthContext.tsx` (keep the cached user and tokens when `/me` fails only because there is no network; clear the offline cache and outbox on logout), `frontend/src/api/client.ts` is in the list (a refresh that fails for lack of network no longer logs out).
+- Own small persister instead of `@tanstack/query-persist-client` (no new dependency); mutations use `networkMode: 'always'` so they can fall back to the outbox.
+- Accept/dispute repeats are detected from the bill state (Bill has no `client_uuid`).
+- The icon generator script is not in the repo (Phase 11 file list allows only `public/icons/*`); only the PNGs are committed.
+- The service worker is active only in a production build (`npm run build && npm run preview`), not in `npm run dev`.
+
+**How to verify**
+- `pytest -q` → 521 passed; `npm run build` (PWA, `sw.js`, manifest); `npm test -- --run` → 25 passed.
+- `npm run build && npm run preview -- --port 5173` (port 5173 matches `CORS_ALLOWED_ORIGINS`), open http://localhost:5173 in Chrome → DevTools → Application → Manifest shows "Installable"; install icon in the address bar.
+- Log in as owner, open a running turn → DevTools Network "Offline" → Pause (power cut) → Resume: the dark "Offline" banner shows "2 waiting", the timer stops and continues locally. Back online → banner disappears within seconds; event log shows the events with "অফলাইন থেকে" (offline_sync); stop → bill is correct.
+- Reload while offline: shell and cached pages (home, bookings, bills, ledger, today) still load.

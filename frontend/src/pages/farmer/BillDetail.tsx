@@ -14,6 +14,7 @@ import Modal from '../../components/ui/Modal.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
 import { dateTime, num, taka } from '../../i18n/format.ts'
 import { amountFor } from '../../lib/billing.ts'
+import { runOrQueue, type QueuedOr } from '../../offline/outbox.ts'
 
 function hoursLeft(iso: string): number {
   return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 3_600_000))
@@ -26,16 +27,25 @@ function Actions({ bill }: { bill: Bill }) {
   const [disputing, setDisputing] = useState(false)
   const [claimed, setClaimed] = useState('')
   const [reason, setReason] = useState('')
-  const done = (b: Bill) => {
-    qc.setQueryData(['bills', b.id], b)
+  const [queuedAs, setQueuedAs] = useState<'accept' | 'dispute' | null>(null)
+  const done = (res: QueuedOr<Bill>, action: 'accept' | 'dispute') => {
+    if (res.queued) {
+      setQueuedAs(action) // offline: saved in the outbox, synced later
+      return
+    }
+    qc.setQueryData(['bills', res.data.id], res.data)
     qc.invalidateQueries({ queryKey: ['bills'] })
     qc.invalidateQueries({ queryKey: ['ledger'] })
   }
-  const accept = useMutation({ mutationFn: () => acceptBill(bill.id), onSuccess: done })
+  const accept = useMutation({
+    mutationFn: () => runOrQueue('bill_accept', { bill_id: bill.id }, () => acceptBill(bill.id)),
+    onSuccess: (res) => done(res, 'accept'),
+  })
   const dispute = useMutation({
-    mutationFn: () => disputeBill(bill.id, Number(claimed), reason.trim()),
-    onSuccess: (b) => {
-      done(b)
+    mutationFn: () => runOrQueue('bill_dispute', { bill_id: bill.id, claimed_minutes: Number(claimed), reason: reason.trim() },
+      () => disputeBill(bill.id, Number(claimed), reason.trim())),
+    onSuccess: (res) => {
+      done(res, 'dispute')
       setDisputing(false)
     },
   })
@@ -43,6 +53,15 @@ function Actions({ bill }: { bill: Bill }) {
   const claimedNum = Number(claimed)
   const claimedOk = claimed !== '' && Number.isInteger(claimedNum) && claimedNum >= 0 && claimedNum < bill.billed_minutes
 
+  if (queuedAs) {
+    return (
+      <Card>
+        <p className="text-slate-800" aria-live="polite">
+          {t(queuedAs === 'accept' ? 'offline.bill_accept_queued' : 'offline.bill_dispute_queued')}
+        </p>
+      </Card>
+    )
+  }
   if (bill.status === 'disputed') {
     return <Card><p className="text-slate-700">{t('bill.waiting_owner')}</p></Card>
   }

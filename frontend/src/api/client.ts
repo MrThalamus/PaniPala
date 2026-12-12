@@ -34,25 +34,27 @@ export const tokens = {
 
 const url = (path: string) => `${API_BASE_URL}/api/${path.replace(/^\//, '')}`
 
-let refreshing: Promise<boolean> | null = null
+type RefreshOutcome = 'ok' | 'rejected' | 'offline'
+
+let refreshing: Promise<RefreshOutcome> | null = null
 
 /** One refresh at a time; concurrent 401s wait for the same attempt. */
-function refreshTokens(): Promise<boolean> {
+function refreshTokens(): Promise<RefreshOutcome> {
   const refresh = tokens.refresh()
-  if (!refresh) return Promise.resolve(false)
-  refreshing ??= (async () => {
+  if (!refresh) return Promise.resolve('rejected')
+  refreshing ??= (async (): Promise<RefreshOutcome> => {
     try {
       const res = await fetch(url('auth/refresh/'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh }),
       })
-      if (!res.ok) return false
+      if (!res.ok) return 'rejected'
       const data = (await res.json()) as { access: string; refresh?: string }
       tokens.set(data.access, data.refresh ?? refresh)
-      return true
+      return 'ok'
     } catch {
-      return false
+      return 'offline' // no connection: keep the session (offline use, Phase 11)
     } finally {
       refreshing = null
     }
@@ -89,11 +91,10 @@ export async function apiFetch<T>(path: string, init: FetchOptions = {}): Promis
   let res = await send(path, init)
   const isAuthCall = path.replace(/^\//, '').startsWith('auth/')
   if (res.status === 401 && !isAuthCall && tokens.refresh()) {
-    if (await refreshTokens()) {
-      res = await send(path, init)
-    } else {
-      forceLogout()
-    }
+    const outcome = await refreshTokens()
+    if (outcome === 'ok') res = await send(path, init)
+    else if (outcome === 'offline') throw new ApiError(0, 'network_error', 'Network error')
+    else forceLogout()
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) {

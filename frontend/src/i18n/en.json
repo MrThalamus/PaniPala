@@ -610,5 +610,23 @@
     "no_audit": "No records.",
     "changes": "Before / after",
     "retries": "{{n}} retries"
+  },
+  "offline": {
+    "offline": "Offline — actions will sync later",
+    "pending_sync": "Some actions are not sent yet",
+    "queued": "{{n}} waiting",
+    "sync_now": "Send now",
+    "not_synced": "{{n}} not synced",
+    "discard": "Discard",
+    "kind": {
+      "turn_event": "Turn event",
+      "bill_accept": "Bill accepted",
+      "bill_dispute": "Bill dispute",
+      "payment_record": "Payment"
+    },
+    "turn_queued": "Offline: {{n}} event(s) saved on this phone and sent when back online. The timer keeps running here.",
+    "bill_accept_queued": "Offline: your acceptance is saved on this phone and sent when back online.",
+    "bill_dispute_queued": "Offline: your dispute is saved on this phone and sent when back online.",
+    "payment_queued": "Offline: the payment is saved on this phone and recorded when back online."
   }
 }

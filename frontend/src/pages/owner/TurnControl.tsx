@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import { getBill, getBooking, getLive, postTurnEvent } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
-import type { Live, PauseReason, TurnEventType } from '../../api/types.ts'
-import { newUuid } from '../../api/uuid.ts'
+import type { BookingStatus, Live, PauseReason, TurnEventType } from '../../api/types.ts'
 import BillCard from '../../components/BillCard.tsx'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import EventLog from '../../components/EventLog.tsx'
@@ -16,6 +15,8 @@ import { controlCls } from '../../components/ui/Input.tsx'
 import Modal from '../../components/ui/Modal.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
 import { amountFor } from '../../lib/billing.ts'
+import { applyQueued, queuedTurnEvents, runOrQueue, type QueuedOr } from '../../offline/outbox.ts'
+import { useOutbox } from '../../offline/useOutbox.ts'
 import { date as fmtDate, duration, num, taka, timeOf } from '../../i18n/format.ts'
 
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
@@ -36,7 +37,19 @@ export default function TurnControl() {
   })
   const billId = booking.data?.bill_id
   const bill = useQuery({ queryKey: ['bills', billId], queryFn: () => getBill(billId!), enabled: !!billId })
-  const ticking = useTicking(live.data, live.dataUpdatedAt)
+
+  // Offline: show the server snapshot plus this turn's queued (unsynced) events, computed locally.
+  const { queued: outboxQueued } = useOutbox()
+  const queuedHere = useMemo(() => queuedTurnEvents(outboxQueued, id), [outboxQueued, id])
+  const display = useMemo(() => {
+    if (!live.data || !booking.data || queuedHere.length === 0) return { live: live.data, fetchedAt: live.dataUpdatedAt }
+    const now = new Date()
+    return {
+      live: applyQueued(live.data, queuedHere, now, booking.data.slot_start, booking.data.slot_end),
+      fetchedAt: now.getTime(),
+    }
+  }, [live.data, live.dataUpdatedAt, booking.data, queuedHere])
+  const ticking = useTicking(display.live, display.fetchedAt)
 
   const [pauseOpen, setPauseOpen] = useState(false)
   const [stopOpen, setStopOpen] = useState(false)
@@ -45,11 +58,14 @@ export default function TurnControl() {
 
   const send = useMutation({
     mutationFn: (v: { type: TurnEventType; reason?: PauseReason; note?: string }) =>
-      postTurnEvent(id, { ...v, device_time: new Date().toISOString(), client_uuid: newUuid() }),
-    onSuccess: (data: Live) => {
-      qc.setQueryData(['bookings', id, 'live'], data)
-      qc.invalidateQueries({ queryKey: ['bookings', id] })
-      qc.invalidateQueries({ queryKey: ['pumps'] })
+      runOrQueue('turn_event', { booking_id: id, ...v },
+        (clientUuid, deviceTime) => postTurnEvent(id, { ...v, device_time: deviceTime, client_uuid: clientUuid })),
+    onSuccess: (res: QueuedOr<Live>) => {
+      if (!res.queued) {
+        qc.setQueryData(['bookings', id, 'live'], res.data)
+        qc.invalidateQueries({ queryKey: ['bookings', id] })
+        qc.invalidateQueries({ queryKey: ['pumps'] })
+      }
       setPauseOpen(false)
       setStopOpen(false)
       setNote('')
@@ -60,7 +76,10 @@ export default function TurnControl() {
   if (booking.isError) return <p className="text-red-700">{errorMessage(t, booking.error)}</p>
   if (live.isError) return <p className="text-red-700">{errorMessage(t, live.error)}</p>
   const b = booking.data
-  const l = live.data
+  const l = display.live ?? live.data
+  // With queued events the turn's state comes from the local computation.
+  const localStatus = { running: 'running', paused: 'paused', stopped: 'completed' } as const
+  const status: BookingStatus = queuedHere.length > 0 && l.status !== 'not_started' ? localStatus[l.status] : b.status
   const stopMinutes = Math.floor(ticking.run / 60)
   const rate = b.locked_rate ?? 0
 
@@ -74,12 +93,12 @@ export default function TurnControl() {
             <h1 className="text-xl font-bold">{b.farmer.name}</h1>
             <p className="text-slate-600">{b.plot.name} · {fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
           </div>
-          <BookingStatusBadge status={b.status} />
+          <BookingStatusBadge status={status} />
         </div>
       </Card>
 
       <Card>
-        <TurnTimer live={l} fetchedAt={live.dataUpdatedAt} />
+        <TurnTimer live={l} fetchedAt={display.fetchedAt} />
         <dl className="mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2 text-center text-sm">
           <div className="rounded-lg bg-slate-50 p-2">
             <dt className="text-slate-500">{t('live.expected_end')}</dt>
@@ -102,25 +121,30 @@ export default function TurnControl() {
           </p>
         )}
 
+        {queuedHere.length > 0 && (
+          <p className="mt-4 rounded-lg bg-slate-100 px-3 py-2 text-slate-800" aria-live="polite">
+            {t('offline.turn_queued', { n: num(queuedHere.length, lang) })}
+          </p>
+        )}
         {send.isError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-red-800">{errorMessage(t, send.error)}</p>}
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {b.status === 'confirmed' && (
+          {status === 'confirmed' && (
             <Button className="min-h-14 text-lg sm:col-span-2" onClick={() => send.mutate({ type: 'start' })} disabled={send.isPending}>
               ▶ {t('turn.start')}
             </Button>
           )}
-          {b.status === 'running' && (
+          {status === 'running' && (
             <Button className="min-h-14 bg-orange-600 text-lg hover:bg-orange-700" onClick={() => setPauseOpen(true)}>
               ❚❚ {t('turn.pause')}
             </Button>
           )}
-          {b.status === 'paused' && (
+          {status === 'paused' && (
             <Button className="min-h-14 text-lg" onClick={() => send.mutate({ type: 'resume' })} disabled={send.isPending}>
               ▶ {t('turn.resume')}
             </Button>
           )}
-          {(b.status === 'running' || b.status === 'paused') && (
+          {(status === 'running' || status === 'paused') && (
             <Button variant="danger" className="min-h-14 text-lg" onClick={() => setStopOpen(true)}>■ {t('turn.stop')}</Button>
           )}
         </div>
