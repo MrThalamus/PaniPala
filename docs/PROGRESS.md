@@ -405,3 +405,13 @@
 - `pytest -q` → 529 passed (unchanged).
 - `docker build -t panipala-api backend`: **not completed on the dev PC.** The local Docker engine crashed while pulling `python:3.12-slim`, with about 0.7 GB of RAM free. Alice should run it on her PC after closing other apps. The Azure deploy doesn't use Docker.
 - The live check (frontend ↔ backend over HTTPS, PWA install from the Vercel URL) happens while following `docs/deploy.md` together with Alice.
+**Live deployment (13 Dec 2026, with Alice)**
+- Frontend: https://pani-pala.vercel.app (Vercel, root `frontend`).
+- API: https://panipala-api.malaysiawest.cloudapp.azure.com (Azure VM, Gunicorn + jobs loop under systemd, Nginx, Let's Encrypt certificate via certbot).
+- Database: Neon, Singapore, pooled connection. `migrate`, `collectstatic` and `seed_demo` were run on the server.
+- Checks on the server:
+  - `check --deploy`: only W005 and W021.
+  - `/api/health/`: `{"status":"ok","applink_mode":"mock"}`.
+  - `panipala` and `panipala-jobs` are both active.
+- Owner login on the Vercel URL (mock OTP `123456`) works and shows the seeded demo data.
+- Outbound/static IP for Applink: `74.156.17.58`.
