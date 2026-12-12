@@ -3,12 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { adminPumps } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
-import { localPhone } from '../../auth/phone.ts'
 import Badge from '../../components/ui/Badge.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Pager from '../../components/ui/Pager.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
-import { num, taka, timeRange } from '../../i18n/format.ts'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
+import { num, phone as fmtPhone, taka, timeRange } from '../../i18n/format.ts'
 
 export default function AdminPumps() {
   const { t, i18n } = useTranslation()
@@ -19,7 +18,7 @@ export default function AdminPumps() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-emerald-800">{t('nav.pumps')}</h1>
-      {pumps.isPending && <Spinner />}
+      {pumps.isPending && <SkeletonList />}
       {pumps.isError && <p className="text-red-700">{errorMessage(t, pumps.error)}</p>}
       {pumps.data && list.length === 0 && <EmptyState title={t('admin.no_pumps')} />}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -33,7 +32,7 @@ export default function AdminPumps() {
               </div>
             </div>
             <p className="text-sm text-slate-600">{p.village}, {p.upazila}{p.district ? `, ${p.district}` : ''}</p>
-            <p className="text-sm">{p.owner.name} · <span className="font-mono">{localPhone(p.owner.phone)}</span></p>
+            <p className="text-sm">{p.owner.name} · <span className="font-mono">{fmtPhone(p.owner.phone, lang)}</span></p>
             <p className="text-sm text-slate-600">
               {t('pump.per_hour', { amount: taka(p.hourly_rate, lang) })} · {timeRange(p.open_time, p.close_time, lang)} · {t('pump.slot_count', { n: num(p.slot_count, lang) })}
             </p>

@@ -6,7 +6,7 @@ import { errorMessage } from '../../api/errors.ts'
 import Badge from '../../components/ui/Badge.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Pager from '../../components/ui/Pager.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { dateTime } from '../../i18n/format.ts'
 
 export default function AdminAudit() {
@@ -17,7 +17,7 @@ export default function AdminAudit() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-emerald-800">{t('admin.audit_log')}</h1>
-      {audit.isPending && <Spinner />}
+      {audit.isPending && <SkeletonList />}
       {audit.isError && <p className="text-red-700">{errorMessage(t, audit.error)}</p>}
       {audit.data && list.length === 0 && <EmptyState title={t('admin.no_audit')} />}
       <ul className="space-y-2">

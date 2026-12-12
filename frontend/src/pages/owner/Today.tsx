@@ -11,7 +11,7 @@ import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Select from '../../components/ui/Select.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { date as fmtDate, timeOf, todayDhaka } from '../../i18n/format.ts'
 
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
@@ -37,7 +37,7 @@ function Row({ b }: { b: Booking }) {
   return (
     <li className={`rounded-xl border bg-white p-4 shadow-sm ${active ? 'border-blue-300' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-lg font-semibold">{timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
+        <p className="font-mono text-lg font-semibold">{timeOf(b.slot_start, lang)}⁠–⁠{timeOf(b.slot_end, lang)}</p>
         <div className="flex gap-1.5">
           {b.is_priority && <Badge tone="blue">{t('inbox.priority')}</Badge>}
           <BookingStatusBadge status={b.status} />
@@ -82,7 +82,7 @@ export default function Today() {
     refetchIntervalInBackground: false,
   })
 
-  if (pumps.isPending) return <Spinner />
+  if (pumps.isPending) return <SkeletonList />
   if (pumps.isError) return <p className="text-red-700">{errorMessage(t, pumps.error)}</p>
   const list = pumps.data.results
   if (list.length === 0) {
@@ -107,7 +107,7 @@ export default function Today() {
           <span>{t('today.running_now')}</span><span aria-hidden="true">→</span>
         </Link>
       )}
-      {day.isPending && <Spinner />}
+      {day.isPending && <SkeletonList />}
       {day.isError && <p className="text-red-700">{errorMessage(t, day.error)}</p>}
       {day.data && bookings.length === 0 && <EmptyState title={t('today.empty')} />}
       {bookings.length > 0 && <ul className="grid gap-3 lg:grid-cols-2">{bookings.map((b) => <Row key={b.id} b={b} />)}</ul>}

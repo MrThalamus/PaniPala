@@ -129,7 +129,7 @@ export default function BookingDetail() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h1 className="text-xl font-bold">{fmtDate(b.date, lang)}</h1>
-            <p className="text-lg">{timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
+            <p className="text-lg">{timeOf(b.slot_start, lang)}⁠–⁠{timeOf(b.slot_end, lang)}</p>
           </div>
           <BookingStatusBadge status={b.status} />
         </div>

@@ -7,7 +7,7 @@ import { errorMessage } from '../../api/errors.ts'
 import type { Language } from '../../api/types.ts'
 import { homeFor, useAuth } from '../../auth/AuthContext.tsx'
 import { pendingSignup } from '../../auth/pending.ts'
-import { localPhone } from '../../auth/phone.ts'
+import { phone as fmtPhone } from '../../i18n/format.ts'
 import AuthLayout, { ErrorText, inputCls, primaryBtn } from './AuthLayout.tsx'
 
 type RegisterRole = 'farmer' | 'owner'
@@ -74,7 +74,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout title={t('auth.register_title')} subtitle={t('auth.register_subtitle', { phone: localPhone(pending.phone) })}>
+    <AuthLayout title={t('auth.register_title')} subtitle={t('auth.register_subtitle', { phone: fmtPhone(pending.phone, i18n.language) })}>
       <form onSubmit={onSubmit} noValidate className="space-y-5">
         <fieldset>
           <legend className="mb-2 font-medium">{t('auth.choose_role')}</legend>

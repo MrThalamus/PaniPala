@@ -4,11 +4,10 @@ import { Link } from 'react-router-dom'
 import { getDues, remindDues } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
 import type { LedgerRow } from '../../api/types.ts'
-import { localPhone } from '../../auth/phone.ts'
 import Button from '../../components/ui/Button.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
-import { date as fmtDate, digits, taka } from '../../i18n/format.ts'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
+import { date as fmtDate, phone as fmtPhone, taka } from '../../i18n/format.ts'
 
 function DueRow({ row }: { row: LedgerRow }) {
   const { t, i18n } = useTranslation()
@@ -21,7 +20,7 @@ function DueRow({ row }: { row: LedgerRow }) {
         <div className="min-w-0">
           <p className="text-lg font-semibold">{row.farmer.name}</p>
           <a href={`tel:+${row.farmer.phone}`} className="inline-flex min-h-11 items-center font-mono text-emerald-700">
-            {digits(localPhone(row.farmer.phone), lang)}
+            {fmtPhone(row.farmer.phone, lang)}
           </a>
           <p className="text-sm text-slate-500">{row.pump.name}</p>
         </div>
@@ -57,7 +56,7 @@ function DueRow({ row }: { row: LedgerRow }) {
 export default function Dues() {
   const { t, i18n } = useTranslation()
   const dues = useQuery({ queryKey: ['ledger', 'dues'], queryFn: () => getDues() })
-  if (dues.isPending) return <Spinner />
+  if (dues.isPending) return <SkeletonList />
   if (dues.isError) return <p className="text-red-700">{errorMessage(t, dues.error)}</p>
   const rows = dues.data.results
   const total = rows.reduce((s, r) => s + Math.max(0, r.balance_taka), 0)

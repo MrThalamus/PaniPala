@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { listPumps } from './api/endpoints.ts'
 import Spinner from './components/ui/Spinner.tsx'
 import Notifications from './pages/Notifications.tsx'
+import Rules from './pages/Rules.tsx'
 import Book from './pages/farmer/Book.tsx'
 import BookingDetail from './pages/farmer/BookingDetail.tsx'
 import Bookings from './pages/farmer/Bookings.tsx'
@@ -62,6 +63,7 @@ export default function AppRoutes() {
       <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
       <Route path="/admin-login" element={<PublicOnly><AdminLogin /></PublicOnly>} />
       {DEV_TOOLS && <Route path="/dev/sms" element={<SmsInbox />} />}
+      <Route path="/rules" element={<Rules />} />
 
       <Route element={<RequireRole><AppShell /></RequireRole>}>
         <Route path="/f" element={<RequireRole roles={['farmer']} />}>

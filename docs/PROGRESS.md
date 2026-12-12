@@ -286,3 +286,25 @@
 - `npm run build && npm run preview -- --port 5173` (port 5173 matches `CORS_ALLOWED_ORIGINS`), open http://localhost:5173 in Chrome → DevTools → Application → Manifest shows "Installable"; install icon in the address bar.
 - Log in as owner, open a running turn → DevTools Network "Offline" → Pause (power cut) → Resume: the dark "Offline" banner shows "2 waiting", the timer stops and continues locally. Back online → banner disappears within seconds; event log shows the events with "অফলাইন থেকে" (offline_sync); stop → bill is correct.
 - Reload while offline: shell and cached pages (home, bookings, bills, ledger, today) still load.
+
+## Phase 12 — i18n polish, responsive and accessibility pass (12 Dec 2026)
+
+**Done**
+- i18n: `test/i18n.test.ts` now checks (1) identical key sets, (2) every literal `t('…')`/`labelKey` used in the code exists in bn and en (scans all sources), (3) no empty strings, (4) Bangla values are really Bangla (only brand/code words allowed), (5) `{{placeholders}}` match. Remaining hard-coded words removed (dev page status options).
+- Bangla formatting everywhere in bn: phone numbers via new `format.phone()` (Bangla digits, `01…` form), full month names (`১২ ডিসেম্বর, ২০২৬`), time ranges never break across lines (word joiners), seconds only in SMS logs.
+- Responsive: checked in Microsoft Edge (headless) at 360 px and 1280 px on 22 pages (farmer, owner, public): **0 px horizontal overflow on all 44 loads, no JS errors**; screenshots reviewed for Home, Book, BillDetail, live booking, owner Home, TurnControl, Dues, Rules. Fixes: bill table times on one line, 15-day date strip wraps on desktop instead of scrolling.
+- Accessibility: skip-to-content link, focus moved to the page content on navigation, global `:focus-visible` outline, `prefers-reduced-motion`, all touch targets ≥ 44 px (offline banner buttons were 36 px), long words wrap (`overflow-wrap: anywhere`), status colour always paired with text.
+- Loading skeletons (`components/ui/Skeleton.tsx`) on every list and home page; toasts (`components/ui/Toast.tsx`) when a background refresh fails with `error.<code>` text (first loads keep their inline error; network errors are covered by the offline banner).
+- "How billing works" page `/rules` (public): R1–R12 with titles in plain Bangla/English + Karim example; linked from every bill ("সব নিয়ম দেখুন").
+- Tests: 521 backend (unchanged), 29 frontend (4 new i18n checks).
+
+**Assumptions / deviations**
+- The screenshot tooling (`playwright-core` + Edge) ran from a scratch folder, not the project; nothing was added to `package.json`.
+- Admin pages were not screenshotted (desktop-first, cards on mobile from Phase 8); the farmer/owner/public pages were.
+- Codes stay ASCII in Bangla mode (booking/bill codes, `mock`, `DELIVERED`, audit action names) — spec allows codes and brand names.
+
+**How to verify**
+- `npm test -- --run` → 29 passed; `npm run build`.
+- Switch to বাংলা, browse every page: Bangla digits, dates, ৳; English only for codes/brands. Resize to 360 px and 1280 px: no sideways scrolling.
+- Keyboard: Tab from the top → "মূল অংশে যান" appears; focus ring is always visible.
+- Any bill → "বিল কীভাবে হয়?" → "সব নিয়ম দেখুন" → R1–R12 page.

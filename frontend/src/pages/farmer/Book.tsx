@@ -37,8 +37,8 @@ function DateStrip({ value, onChange }: { value: string; onChange: (d: string) =
   const today = todayDhaka()
   const days = useMemo(() => Array.from({ length: WINDOW_DAYS + 1 }, (_, i) => addDays(today, i)), [today])
   return (
-    <div className="-mx-1 overflow-x-auto pb-1" role="radiogroup" aria-label={t('book.date')}>
-      <div className="flex gap-2 px-1">
+    <div className="-mx-1 overflow-x-auto pb-1 md:overflow-visible" role="radiogroup" aria-label={t('book.date')}>
+      <div className="flex gap-2 px-1 md:flex-wrap">
         {days.map((d, i) => {
           const p = dayParts(d, i18n.language)
           const active = d === value

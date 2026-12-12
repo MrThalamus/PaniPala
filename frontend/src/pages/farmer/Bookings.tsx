@@ -7,7 +7,7 @@ import { errorMessage } from '../../api/errors.ts'
 import type { Booking } from '../../api/types.ts'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { date as fmtDate, timeOf, todayDhaka } from '../../i18n/format.ts'
 
 const OPEN = ['requested', 'confirmed', 'running', 'paused']
@@ -24,7 +24,7 @@ function BookingRow({ b }: { b: Booking }) {
       <Link to={`/f/bookings/${b.id}`}
             className="block rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-emerald-300">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-semibold">{fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
+          <p className="font-semibold">{fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}⁠–⁠{timeOf(b.slot_end, lang)}</p>
           <BookingStatusBadge status={b.status} />
         </div>
         <p className="mt-1 text-slate-600">{b.pump.name} · {b.plot.name}</p>
@@ -60,7 +60,7 @@ export default function Bookings() {
           </button>
         ))}
       </div>
-      {bookings.isPending && <Spinner />}
+      {bookings.isPending && <SkeletonList />}
       {bookings.isError && <p className="text-red-700">{errorMessage(t, bookings.error)}</p>}
       {bookings.data && list.length === 0 && (
         <EmptyState title={t(tab === 'upcoming' ? 'bookings.empty_upcoming' : 'bookings.empty_past')} />

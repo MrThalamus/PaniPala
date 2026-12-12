@@ -7,7 +7,7 @@ import { errorMessage } from '../api/errors.ts'
 import type { AppNotification } from '../api/types.ts'
 import { useAuth } from '../auth/AuthContext.tsx'
 import EmptyState from '../components/ui/EmptyState.tsx'
-import Spinner from '../components/ui/Spinner.tsx'
+import SkeletonList from '../components/ui/Skeleton.tsx'
 import { date as fmtDate, dateTime, digits, taka } from '../i18n/format.ts'
 
 /** Format notification params for display (dates, Bangla digits, taka). */
@@ -51,7 +51,7 @@ export default function Notifications() {
     }
   }, [notes.data, unreadIds, readAll])
 
-  if (notes.isPending) return <Spinner />
+  if (notes.isPending) return <SkeletonList />
   if (notes.isError) return <p className="text-red-700">{errorMessage(t, notes.error)}</p>
   const list = notes.data.results
 

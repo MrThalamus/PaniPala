@@ -10,7 +10,7 @@ import Card from '../../components/ui/Card.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Input from '../../components/ui/Input.tsx'
 import Segmented from '../../components/ui/Segmented.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { digits, num } from '../../i18n/format.ts'
 
 const BIGHA = 33 // 1 bigha = 33 decimal
@@ -213,7 +213,7 @@ export default function Plots() {
                   onDone={() => setEditing(null)} />
       )}
 
-      {plots.isPending && <Spinner />}
+      {plots.isPending && <SkeletonList />}
       {plots.isError && <p className="text-red-700">{errorMessage(t, plots.error)}</p>}
       {plots.data && list.length === 0 && editing === null && (
         <EmptyState title={t('plot.empty_title')} action={<Button onClick={() => setEditing('new')}>+ {t('plot.add')}</Button>}>

@@ -11,11 +11,11 @@ import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
 import Select from '../../components/ui/Select.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
-import { dateTime, taka } from '../../i18n/format.ts'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
+import { dateTime, phone as fmtPhone, taka } from '../../i18n/format.ts'
 
 function RecordForm() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const [params] = useSearchParams()
   const pumps = useQuery({ queryKey: ['pumps'], queryFn: () => listPumps() })
@@ -60,7 +60,7 @@ function RecordForm() {
         <Select label={t('payment.farmer')} value={farmerId ?? ''} error={errors.farmer_id}
                 onChange={(e) => setFarmerId(e.target.value ? Number(e.target.value) : null)}>
           <option value="">{t('payment.choose_farmer')}</option>
-          {farmerList.map((f) => <option key={f.id} value={f.id}>{f.name} ({f.phone.slice(2)})</option>)}
+          {farmerList.map((f) => <option key={f.id} value={f.id}>{f.name} ({fmtPhone(f.phone, i18n.language)})</option>)}
         </Select>
         <PaymentFields value={fields} onChange={setFields} errors={errors} />
         {record.isSuccess && (
@@ -123,12 +123,12 @@ export default function Payments() {
         <RecordForm />
         <div className="space-y-4">
           <Card title={t('payment.claims_title')}>
-            {claims.isPending && <Spinner />}
+            {claims.isPending && <SkeletonList />}
             {claims.data && claimList.length === 0 && <p className="text-slate-500">{t('payment.no_claims')}</p>}
             <ul className="divide-y divide-slate-100">{claimList.map((p) => <PaymentRow key={p.id} p={p} />)}</ul>
           </Card>
           <Card title={t('payment.recent_title')}>
-            {recent.isPending && <Spinner />}
+            {recent.isPending && <SkeletonList />}
             {recent.data && recent.data.results.length === 0 && <p className="text-slate-500">{t('payment.none')}</p>}
             <ul className="divide-y divide-slate-100">
               {recent.data?.results.filter((p) => p.status !== 'farmer_claimed').slice(0, 20).map((p) => <PaymentRow key={p.id} p={p} />)}

@@ -6,8 +6,8 @@ import { otpRequest, otpVerify } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
 import { homeFor, useAuth } from '../../auth/AuthContext.tsx'
 import { pendingOtp, pendingSignup } from '../../auth/pending.ts'
-import { asciiDigits, localPhone } from '../../auth/phone.ts'
-import { num } from '../../i18n/format.ts'
+import { asciiDigits } from '../../auth/phone.ts'
+import { num, phone as fmtPhone } from '../../i18n/format.ts'
 import AuthLayout, { ErrorText, linkBtn, primaryBtn } from './AuthLayout.tsx'
 
 const LENGTH = 6 // TODO(applink): confirm OTP length (assumed 6)
@@ -101,7 +101,7 @@ export default function Otp() {
 
   const subtitle = (
     <>
-      {t('auth.code_sent_to', { phone: localPhone(pending.phone) })}{' '}
+      {t('auth.code_sent_to', { phone: fmtPhone(pending.phone, i18n.language) })}{' '}
       <Link to="/login" className="font-semibold text-emerald-700 underline-offset-4 hover:underline">
         {t('auth.change_number')}
       </Link>

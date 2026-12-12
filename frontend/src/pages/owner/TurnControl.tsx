@@ -91,7 +91,7 @@ export default function TurnControl() {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <h1 className="text-xl font-bold">{b.farmer.name}</h1>
-            <p className="text-slate-600">{b.plot.name} · {fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
+            <p className="text-slate-600">{b.plot.name} · {fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}⁠–⁠{timeOf(b.slot_end, lang)}</p>
           </div>
           <BookingStatusBadge status={status} />
         </div>

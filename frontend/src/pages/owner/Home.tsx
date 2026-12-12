@@ -8,7 +8,7 @@ import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import StatCard from '../../components/StatCard.tsx'
 import TurnTimer from '../../components/TurnTimer.tsx'
 import Card from '../../components/ui/Card.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { num, taka, timeOf } from '../../i18n/format.ts'
 
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
@@ -35,7 +35,7 @@ export default function OwnerHome() {
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: false,
   })
-  if (dash.isPending) return <Spinner />
+  if (dash.isPending) return <SkeletonList />
   if (dash.isError) return <p className="text-red-700">{errorMessage(t, dash.error)}</p>
   const d = dash.data
   const runningBooking = d.running ? d.today.find((b) => b.id === d.running!.booking_id) : undefined

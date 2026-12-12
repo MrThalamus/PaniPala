@@ -21,13 +21,13 @@ export default function OfflineBanner() {
         <span className="font-semibold">{online ? t('offline.pending_sync') : t('offline.offline')}</span>
         {queued.length > 0 && <span>{t('offline.queued', { n: num(queued.length, i18n.language) })}</span>}
         {online && queued.length > 0 && (
-          <button type="button" className="min-h-9 rounded-md bg-white/80 px-3 font-semibold text-slate-900"
+          <button type="button" className="min-h-11 rounded-md bg-white/80 px-3 font-semibold text-slate-900"
                   onClick={() => void syncNow(qc).catch(() => undefined)}>
             {t('offline.sync_now')}
           </button>
         )}
         {failed.length > 0 && (
-          <button type="button" className="min-h-9 rounded-md bg-red-600 px-3 font-semibold text-white" aria-expanded={open}
+          <button type="button" className="min-h-11 rounded-md bg-red-600 px-3 font-semibold text-white" aria-expanded={open}
                   onClick={() => setOpen((v) => !v)}>
             {t('offline.not_synced', { n: num(failed.length, i18n.language) })}
           </button>
@@ -39,7 +39,7 @@ export default function OfflineBanner() {
             <li key={f.client_uuid} className="flex flex-wrap items-center gap-2 rounded-md bg-white px-2 py-1 text-slate-900">
               <span className="font-medium">{t(`offline.kind.${f.kind}`)}</span>
               <span className="text-red-700">{t(`error.${f.error_code}`, { defaultValue: t('error.generic') })}</span>
-              <button type="button" className="ml-auto min-h-9 rounded-md border border-slate-300 px-2"
+              <button type="button" className="ml-auto min-h-11 rounded-md border border-slate-300 px-2"
                       onClick={() => void discard(f.client_uuid)}>
                 {t('offline.discard')}
               </button>

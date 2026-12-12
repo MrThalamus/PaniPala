@@ -4,14 +4,14 @@ import { adminStats } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
 import StatCard from '../../components/StatCard.tsx'
 import Card from '../../components/ui/Card.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { num } from '../../i18n/format.ts'
 
 export default function AdminDashboard() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const stats = useQuery({ queryKey: ['admin', 'stats'], queryFn: adminStats })
-  if (stats.isPending) return <Spinner />
+  if (stats.isPending) return <SkeletonList />
   if (stats.isError) return <p className="text-red-700">{errorMessage(t, stats.error)}</p>
   const s = stats.data
   const n = (v: number) => num(v, lang)

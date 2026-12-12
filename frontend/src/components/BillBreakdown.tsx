@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import type { Bill } from '../api/types.ts'
 import { date as fmtDate, digits, duration, num, taka, timeOf } from '../i18n/format.ts'
 import { computeBill } from '../lib/billing.ts'
@@ -41,14 +42,14 @@ export default function BillBreakdown({ bill }: { bill: Bill }) {
           {runs.map(([a, b], i) => (
             <tr key={`r${i}`}>
               <th scope="row" className="py-2 pr-2 text-left font-normal text-slate-600">{t('bill.run_n', { n: digits(String(i + 1), lang) })}</th>
-              <td className="py-2 font-mono">{timeOf(iso(a), lang)}–{timeOf(iso(b), lang)}</td>
+              <td className="py-2 font-mono whitespace-nowrap">{timeOf(iso(a), lang)}⁠–⁠{timeOf(iso(b), lang)}</td>
               <td className="py-2 text-right">{duration(secsBetween(a, b), lang)}</td>
             </tr>
           ))}
           {pauses.map(([a, b, reason], i) => (
             <tr key={`p${i}`} className="text-orange-800">
               <th scope="row" className="py-2 pr-2 text-left font-normal">{t('bill.pause_n', { reason: t(`reason.${reason || 'other'}`) })}</th>
-              <td className="py-2 font-mono">{timeOf(iso(a), lang)}–{timeOf(iso(b), lang)}</td>
+              <td className="py-2 font-mono whitespace-nowrap">{timeOf(iso(a), lang)}⁠–⁠{timeOf(iso(b), lang)}</td>
               <td className="py-2 text-right">{duration(secsBetween(a, b), lang)} · {t('bill.not_billed')}</td>
             </tr>
           ))}
@@ -81,6 +82,9 @@ export default function BillBreakdown({ bill }: { bill: Bill }) {
         <ul className="list-disc space-y-1 pl-5">
           {['r1', 'r2', 'r3', 'r4', 'r5', 'r7', 'r8'].map((k) => <li key={k}>{t(`rules.${k}`)}</li>)}
         </ul>
+        <Link to="/rules" className="mt-2 inline-flex min-h-11 items-center font-semibold text-emerald-700">
+          {t('rules.all_rules')} →
+        </Link>
       </details>
     </section>
   )

@@ -6,7 +6,7 @@ import { ApiError } from '../../api/client.ts'
 import { devRunJobs, devSms, devSmsInbound, devSubscriptionNotify } from '../../api/endpoints.ts'
 import type { SmsMessage, SubscriptionStatus } from '../../api/types.ts'
 import LanguageToggle from '../../components/LanguageToggle.tsx'
-import { dateTime } from '../../i18n/format.ts'
+import { dateTime, phone as fmtPhone } from '../../i18n/format.ts'
 
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
 
@@ -54,10 +54,10 @@ function MessageCard({ m }: { m: SmsMessage }) {
     <li className={`rounded-xl border bg-white p-3 shadow-sm ${incoming ? 'border-blue-200' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge tone={incoming ? 'blue' : 'green'}>{incoming ? t('dev.direction_in') : t('dev.direction_out')}</Badge>
-        <span className="font-mono font-semibold">{m.phone}</span>
+        <span className="font-mono font-semibold">{fmtPhone(m.phone, i18n.language)}</span>
         {m.user_name && <span className="text-slate-600">{m.user_name}</span>}
         <time className="ml-auto text-xs text-slate-500" dateTime={m.created_at}>
-          {dateTime(m.created_at, i18n.language)}
+          {dateTime(m.created_at, i18n.language, true)}
         </time>
       </div>
       <p className="mt-2 break-words whitespace-pre-wrap">{m.body}</p>
@@ -133,9 +133,9 @@ function SimulateSubscription() {
         <label className="block">
           <span className="mb-1 block text-sm text-slate-600">{t('dev.status')}</span>
           <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as SubscriptionStatus)}>
-            <option value="REGISTERED">REGISTERED</option>
-            <option value="UNREGISTERED">UNREGISTERED</option>
-            <option value="PENDING">PENDING</option>
+            {(['REGISTERED', 'UNREGISTERED', 'PENDING'] as const).map((s) => (
+              <option key={s} value={s}>{t(`plan.status.${s}`)} ({s})</option>
+            ))}
           </select>
         </label>
         <button type="submit" className={buttonCls} disabled={notify.isPending}>{t('dev.send')}</button>

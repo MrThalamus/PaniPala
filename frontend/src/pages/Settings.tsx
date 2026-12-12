@@ -6,7 +6,7 @@ import { health, patchMe } from '../api/endpoints.ts'
 import { errorMessage } from '../api/errors.ts'
 import type { Language } from '../api/types.ts'
 import { useAuth } from '../auth/AuthContext.tsx'
-import { localPhone } from '../auth/phone.ts'
+import { phone as fmtPhone } from '../i18n/format.ts'
 
 const card = 'rounded-xl border border-slate-200 bg-white p-4 shadow-sm'
 const input =
@@ -45,7 +45,7 @@ export default function Settings() {
         <h2 className="mb-3 font-semibold">{t('settings.profile')}</h2>
         <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           <dt className="text-slate-500">{t('settings.phone')}</dt>
-          <dd className="font-mono">{localPhone(user.phone)}</dd>
+          <dd className="font-mono">{fmtPhone(user.phone, i18n.language)}</dd>
           <dt className="text-slate-500">{t('settings.role')}</dt>
           <dd>{t(`role.${user.role}`)}</dd>
         </dl>

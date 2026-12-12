@@ -9,7 +9,7 @@ import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import TurnTimer from '../../components/TurnTimer.tsx'
 import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { date as fmtDate, num, taka, timeOf } from '../../i18n/format.ts'
 
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
@@ -51,7 +51,7 @@ export default function FarmerHome() {
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: false,
   })
-  if (dash.isPending) return <Spinner />
+  if (dash.isPending) return <SkeletonList />
   if (dash.isError) return <p className="text-red-700">{errorMessage(t, dash.error)}</p>
   const { next_booking: next, live, bills_to_answer: bills, ledger } = dash.data
   const active = live && (live.status === 'running' || live.status === 'paused')
@@ -64,7 +64,7 @@ export default function FarmerHome() {
         {next ? (
           <Link to={`/f/bookings/${next.id}`} className="block">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-lg font-semibold">{fmtDate(next.date, lang)} · {timeOf(next.slot_start, lang)}–{timeOf(next.slot_end, lang)}</p>
+              <p className="text-lg font-semibold">{fmtDate(next.date, lang)} · {timeOf(next.slot_start, lang)}⁠–⁠{timeOf(next.slot_end, lang)}</p>
               <BookingStatusBadge status={next.status} />
             </div>
             <p className="text-slate-600">{next.pump.name} · {next.plot.name}</p>

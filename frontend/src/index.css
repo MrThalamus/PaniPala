@@ -15,4 +15,18 @@ html[lang="bn"] {
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  overflow-wrap: anywhere; /* long names/codes never push the page sideways at 360 px */
+}
+
+/* Visible keyboard focus everywhere (buttons and inputs also have their own rings). */
+:focus-visible {
+  outline: 3px solid #047857;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

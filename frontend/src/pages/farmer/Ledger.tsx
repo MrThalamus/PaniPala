@@ -12,7 +12,7 @@ import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Select from '../../components/ui/Select.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { date as fmtDate, dateTime, taka } from '../../i18n/format.ts'
 import type { BillStatus } from '../../api/types.ts'
 
@@ -139,7 +139,7 @@ function IPaidForm({ rows }: { rows: LedgerRow[] }) {
 export default function FarmerLedger() {
   const { t } = useTranslation()
   const ledger = useQuery({ queryKey: ['ledger', 'mine'], queryFn: () => getLedger() })
-  if (ledger.isPending) return <Spinner />
+  if (ledger.isPending) return <SkeletonList />
   if (ledger.isError) return <p className="text-red-700">{errorMessage(t, ledger.error)}</p>
   const { rows, entries = [] } = ledger.data
   return (

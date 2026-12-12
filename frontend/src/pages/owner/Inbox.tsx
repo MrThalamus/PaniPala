@@ -4,15 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { confirmBooking, listBookings, removeBooking } from '../../api/endpoints.ts'
 import { errorMessage, fieldErrors } from '../../api/errors.ts'
 import type { Booking } from '../../api/types.ts'
-import { localPhone } from '../../auth/phone.ts'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Modal from '../../components/ui/Modal.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { controlCls } from '../../components/ui/Input.tsx'
-import { date as fmtDate, digits, num, timeOf } from '../../i18n/format.ts'
+import { date as fmtDate, num, phone as fmtPhone, timeOf } from '../../i18n/format.ts'
 
 const PRESETS = ['pump_repair', 'double_booked', 'other'] as const
 type Preset = (typeof PRESETS)[number]
@@ -36,11 +35,11 @@ function RequestCard({ b, onRemove }: { b: Booking; onRemove: (b: Booking) => vo
         </div>
       </div>
       <a href={`tel:+${b.farmer.phone}`} className="inline-flex min-h-11 items-center font-mono text-emerald-700">
-        {digits(localPhone(b.farmer.phone), lang)}
+        {fmtPhone(b.farmer.phone, lang)}
       </a>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-slate-500">{t('booking.when')}</dt>
-        <dd className="font-medium">{fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</dd>
+        <dd className="font-medium">{fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}⁠–⁠{timeOf(b.slot_end, lang)}</dd>
         <dt className="text-slate-500">{t('booking.plot')}</dt>
         <dd>{b.plot.name} · {t('plot.area_both', { bigha: num(bigha, lang), decimal: num(b.plot.area_decimal, lang) })}</dd>
         <dt className="text-slate-500">{t('booking.pump')}</dt><dd>{b.pump.name}</dd>
@@ -117,7 +116,7 @@ export default function Inbox() {
     <div className="space-y-6">
       <section className="space-y-3">
         <h1 className="text-2xl font-bold text-emerald-800">{t('inbox.title')}</h1>
-        {requests.isPending && <Spinner />}
+        {requests.isPending && <SkeletonList />}
         {requests.isError && <p className="text-red-700">{errorMessage(t, requests.error)}</p>}
         {requests.data && reqList.length === 0 && <EmptyState title={t('inbox.empty')} />}
         {reqList.length > 0 && (

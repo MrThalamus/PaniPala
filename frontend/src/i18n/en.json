@@ -46,7 +46,8 @@
     "delete": "Delete",
     "cancel": "Cancel",
     "yes_delete": "Yes, delete",
-    "optional": "Optional"
+    "optional": "Optional",
+    "skip_to_content": "Skip to main content"
   },
   "error": {
     "generic": "Something went wrong. Please try again.",
@@ -500,7 +501,29 @@
     "r4": "Every pause has a reason and time that both sides can see.",
     "r5": "You get make-up time equal to pauses (max 60 min); a single pause over 60 min ends the turn and gives you priority next time.",
     "r7": "Accept or dispute each bill; with no answer in 72 hours it is auto-accepted.",
-    "r8": "If you dispute, the owner can accept your minutes or keep the bill with a note."
+    "r8": "If you dispute, the owner can accept your minutes or keep the bill with a note.",
+    "page_title": "How billing works",
+    "back": "Back",
+    "all_rules": "See all rules",
+    "intro": "PaniPala's 12 fair-billing rules — farmer and pump owner always see the same numbers.",
+    "example": "Example: Karim got 90 minutes of water with a 35-minute power cut in between. Rate Tk 100/hour → bill 90 × 100 ÷ 60 = Tk 150. The 35 minutes without power are not billed.",
+    "r1_title": "Only running time is billed",
+    "r2_title": "How the amount is computed",
+    "r3_title": "The rate is fixed in advance",
+    "r4_title": "A reason for every pause",
+    "r5_title": "Make-up time",
+    "r6": "If a turn runs more than 30 minutes past its planned end, the owner is reminded; the farmer sees the extra minutes in the app.",
+    "r6_title": "Forgotten timer",
+    "r7_title": "Accepting a bill",
+    "r8_title": "Disputes",
+    "r9": "If the farmer has not come 15 minutes after the slot starts, the owner may mark a no-show. Nothing is billed.",
+    "r9_title": "No-show",
+    "r10": "Before a turn starts, the owner may remove a booking with a reason. Nothing is billed and the farmer gets an SMS.",
+    "r10_title": "Owner removes a booking",
+    "r11": "Payments the owner records are final. A farmer's \"I paid\" note counts only after the owner confirms it.",
+    "r11_title": "Payments",
+    "r12": "Only people who verified their own number with a code can be booked or billed.",
+    "r12_title": "Consent"
   },
   "ledger": {
     "empty": "No records yet.",

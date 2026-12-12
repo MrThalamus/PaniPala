@@ -5,14 +5,13 @@ import { adminSetActive, adminUsers } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
 import type { AdminUser } from '../../api/types.ts'
 import { useAuth } from '../../auth/AuthContext.tsx'
-import { localPhone } from '../../auth/phone.ts'
 import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
 import Input from '../../components/ui/Input.tsx'
 import Pager from '../../components/ui/Pager.tsx'
 import Select from '../../components/ui/Select.tsx'
-import Spinner from '../../components/ui/Spinner.tsx'
-import { date as fmtDate } from '../../i18n/format.ts'
+import SkeletonList from '../../components/ui/Skeleton.tsx'
+import { date as fmtDate, phone as fmtPhone } from '../../i18n/format.ts'
 
 function ActiveToggle({ u }: { u: AdminUser }) {
   const { t } = useTranslation()
@@ -66,7 +65,7 @@ export default function AdminUsers() {
           <option value="admin">{t('role.admin')}</option>
         </Select>
       </div>
-      {users.isPending && <Spinner />}
+      {users.isPending && <SkeletonList />}
       {users.isError && <p className="text-red-700">{errorMessage(t, users.error)}</p>}
 
       {/* cards below md */}
@@ -77,7 +76,7 @@ export default function AdminUsers() {
               <p className="font-semibold">{u.name || '—'}</p>
               {statusBadge(u)}
             </div>
-            <p className="font-mono text-sm">{localPhone(u.phone)}</p>
+            <p className="font-mono text-sm">{fmtPhone(u.phone, lang)}</p>
             <p className="text-sm text-slate-600">{t(`role.${u.role}`)} · {fmtDate(u.date_joined.slice(0, 10), lang)}</p>
             <div className="mt-2"><ActiveToggle u={u} /></div>
           </li>
@@ -101,7 +100,7 @@ export default function AdminUsers() {
             {list.map((u) => (
               <tr key={u.id}>
                 <td className="px-3 py-2 font-medium">{u.name || '—'}</td>
-                <td className="px-3 py-2 font-mono">{localPhone(u.phone)}{!u.is_banglalink && <span className="ml-1 text-xs text-amber-700">({t('admin.non_banglalink')})</span>}</td>
+                <td className="px-3 py-2 font-mono">{fmtPhone(u.phone, lang)}{!u.is_banglalink && <span className="ml-1 text-xs text-amber-700">({t('admin.non_banglalink')})</span>}</td>
                 <td className="px-3 py-2">{t(`role.${u.role}`)}</td>
                 <td className="px-3 py-2">{fmtDate(u.date_joined.slice(0, 10), lang)}</td>
                 <td className="px-3 py-2">{statusBadge(u)}</td>

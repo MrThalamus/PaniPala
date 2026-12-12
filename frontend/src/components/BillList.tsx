@@ -7,7 +7,7 @@ import { errorMessage } from '../api/errors.ts'
 import { date as fmtDate, num, taka } from '../i18n/format.ts'
 import { BillStatusBadge } from './BillCard.tsx'
 import EmptyState from './ui/EmptyState.tsx'
-import Spinner from './ui/Spinner.tsx'
+import SkeletonList from './ui/Skeleton.tsx'
 
 export interface BillTab {
   key: string
@@ -33,7 +33,7 @@ export default function BillList({ tabs, base, showFarmer }: { tabs: BillTab[]; 
           </button>
         ))}
       </div>
-      {bills.isPending && <Spinner />}
+      {bills.isPending && <SkeletonList />}
       {bills.isError && <p className="text-red-700">{errorMessage(t, bills.error)}</p>}
       {bills.data && list.length === 0 && <EmptyState title={t('bills.empty')} />}
       <ul className="space-y-3">
