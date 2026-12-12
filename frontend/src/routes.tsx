@@ -7,7 +7,14 @@ import Book from './pages/farmer/Book.tsx'
 import BookingDetail from './pages/farmer/BookingDetail.tsx'
 import Bookings from './pages/farmer/Bookings.tsx'
 import Plots from './pages/farmer/Plots.tsx'
+import FarmerBillDetail from './pages/farmer/BillDetail.tsx'
+import FarmerBills from './pages/farmer/Bills.tsx'
+import FarmerLedger from './pages/farmer/Ledger.tsx'
+import OwnerBillDetail from './pages/owner/BillDetail.tsx'
+import OwnerBills from './pages/owner/Bills.tsx'
+import Dues from './pages/owner/Dues.tsx'
 import Inbox from './pages/owner/Inbox.tsx'
+import Payments from './pages/owner/Payments.tsx'
 import PumpForm from './pages/owner/PumpForm.tsx'
 import Today from './pages/owner/Today.tsx'
 import TurnControl from './pages/owner/TurnControl.tsx'
@@ -58,6 +65,9 @@ export default function AppRoutes() {
           <Route path="book" element={<Book />} />
           <Route path="bookings" element={<Bookings />} />
           <Route path="bookings/:id" element={<BookingDetail />} />
+          <Route path="bills" element={<FarmerBills />} />
+          <Route path="bills/:id" element={<FarmerBillDetail />} />
+          <Route path="ledger" element={<FarmerLedger />} />
         </Route>
         <Route path="/o" element={<RequireRole roles={['owner']} />}>
           <Route index element={<OwnerHomeGate />} />
@@ -66,6 +76,10 @@ export default function AppRoutes() {
           <Route path="inbox" element={<Inbox />} />
           <Route path="today" element={<Today />} />
           <Route path="turn/:id" element={<TurnControl />} />
+          <Route path="bills" element={<OwnerBills />} />
+          <Route path="bills/:id" element={<OwnerBillDetail />} />
+          <Route path="dues" element={<Dues />} />
+          <Route path="payments" element={<Payments />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />

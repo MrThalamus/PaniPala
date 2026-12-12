@@ -177,3 +177,26 @@
 - `pytest -q` → 378 passed; `npm run build`; `npm test -- --run` → 18 passed. `python manage.py run_jobs` prints 6 lines.
 - Owner: confirm a booking for **today** (slot starting within 30 min, or use a slot already started), open আজ → চালু করুন → বিরতি (বিদ্যুৎ নেই) → আবার চালু → বন্ধ করুন. Farmer's booking page updates within 5 s (timer, pause banner, then bill). `/dev/sms` shows `bill_issued` with the bill code.
 - `/dev/sms` → "Run jobs now" shows the six job counts.
+
+## Phase 7 — Bill accept/dispute, payments, ledger, dues (12 Dec 2026)
+
+**Done**
+- Backend `billing/ledger.py` (6.5: agreed/pending/disputed/paid/claimed/balance, FIFO `is_paid`, `oldest_unpaid_date`, merged entries, dues board), `billing/services.py` (`accept_bill`, `dispute_bill`, `resolve_bill` adjust/keep, `record_payment` (idempotent by `client_uuid`), `claim_payment`, `decide_claim` confirm/reject, `remind_dues` once per 24 h), endpoints of 7.2 for bills actions, payments, `pumps/{id}/farmers`, `ledger`, `dues`, `dues/remind`. Notifications `bill_disputed`, `bill_resolved`, `payment_recorded`, `payment_claimed`, `dues_reminder` (+ `bill_auto_accepted` from Phase 6); SMS templates translate `{result}` and `{method}`.
+- Frontend: `components/BillBreakdown.tsx` (run intervals, pauses with reasons, minutes × rate = amount, original vs adjusted, paid, clock flag, short rules), `BillList.tsx` (tabs), `PaymentFields.tsx`; farmer `Bills`, `BillDetail` (Accept / Dispute with claimed minutes + reason and live amount preview, auto-accept countdown, kept → accept), `Ledger` (per-pump summary cards, entries, "I paid" claim); owner `Bills`, `BillDetail` (billed vs claimed panel, Adjust with amount preview / Keep with note), `Dues` (oldest first, total, Remind, Record payment link with prefill), `Payments` (record with farmer from `pumps/{id}/farmers`, cash/bKash + TrxID, claims to confirm/reject, recent list).
+- 403 backend tests (25 new).
+
+**Assumptions / deviations**
+- `pumps/{id}/farmers` is implemented and routed in the billing app (pumps files are not in the Phase 7 list).
+- Dues reminder limit uses existing `dues_reminder` notifications (no new field); reminding a farmer with balance ≤ 0 → 400 `nothing_due`.
+- Dispute requires a non-empty reason (SMS disputes in Phase 9 send "SMS").
+- Owner payments: `farmer_id` must be a farmer who booked that pump; farmer claims only at pumps they booked. Rejected claims are kept for history and not counted.
+- Confirming a farmer's claim sends `payment_recorded` (SMS) like an owner-recorded payment; rejecting sends nothing.
+- Ledger entries show payments of all statuses (rejected ones with a red badge).
+- `Bill.is_paid` is now computed (FIFO) in bill list/detail.
+- Bills "needs answer" tab = `pending` + `kept` (kept bills can still be accepted).
+
+**How to verify**
+- `pytest -q` → 403 passed; `npm run build`; `npm test -- --run` → 18 passed.
+- After a Phase 6 turn: farmer → বিল → open the bill → "বিল মেনে নিন". Owner → আরও → পেমেন্ট → choose the farmer, ৳150, bKash, TrxID → জমা লিখুন. Both ledgers (farmer হিসাব, owner বাকি) show ৳0 and the bill shows পরিশোধিত.
+- Another turn: farmer → আপত্তি দিন, 80 মিনিট → owner → বিল → open → "দাবি মেনে নিন" → bill 80 মিনিট / ৳১৩৩, farmer SMS on `/dev/sms`.
+- Owner → বাকি: oldest first; "মনে করিয়ে দিন" sends an SMS once; a second try within 24 h shows the wait time.

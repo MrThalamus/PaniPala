@@ -203,6 +203,63 @@ export interface Bill {
   events: TurnEvent[]
 }
 
+export type PaymentMethod = 'cash' | 'bkash'
+export type PaymentStatus = 'confirmed' | 'farmer_claimed' | 'rejected'
+
+export interface Payment {
+  id: number
+  pump: { id: number; name: string }
+  farmer: UserMini
+  amount_taka: number
+  method: PaymentMethod
+  bkash_trx_id: string
+  status: PaymentStatus
+  note: string
+  recorded_by_name: string
+  created_at: string
+  confirmed_at: string | null
+}
+
+export interface PaymentInput {
+  pump_id: number
+  farmer_id?: number
+  amount_taka: number
+  method: PaymentMethod
+  bkash_trx_id?: string
+  note?: string
+  client_uuid?: string
+}
+
+export interface LedgerRow {
+  pump: { id: number; name: string }
+  farmer: UserMini
+  agreed_taka: number
+  pending_taka: number
+  disputed_taka: number
+  paid_taka: number
+  claimed_taka: number
+  balance_taka: number
+  oldest_unpaid_date: string | null
+}
+
+export interface LedgerEntry {
+  type: 'bill' | 'payment'
+  id: number
+  code?: string
+  date: string
+  pump: { id: number; name: string }
+  amount_taka: number
+  status: BillStatus | PaymentStatus
+  is_paid?: boolean
+  billed_minutes?: number
+  method?: PaymentMethod
+}
+
+export interface LedgerResponse {
+  rows: LedgerRow[]
+  entries?: LedgerEntry[]
+}
+
 export interface BookingQuery {
   date?: string
   status?: string

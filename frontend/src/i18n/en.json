@@ -76,7 +76,8 @@
     "pump_busy": "Another turn is running on this pump.",
     "too_early_to_start": "A turn can start at most 30 minutes before its slot.",
     "too_early_for_no_show": "No-show can be marked 15 minutes after the slot starts.",
-    "out_of_order": "This event is older than the previous one, so it was not saved."
+    "out_of_order": "This event is older than the previous one, so it was not saved.",
+    "nothing_due": "This farmer owes nothing."
   },
   "sms": {
     "status": {
@@ -250,7 +251,8 @@
     "out_of_window": "Choose a date within 14 days from today.",
     "out_of_season": "The date is outside the pump's season.",
     "past": "This slot has already started.",
-    "not_yours": "This is not yours."
+    "not_yours": "This is not yours.",
+    "must_be_less": "Must be less than the billed minutes."
   },
   "status": {
     "booking": {
@@ -270,6 +272,11 @@
       "disputed": "Disputed",
       "adjusted": "Adjusted",
       "kept": "Kept by owner"
+    },
+    "payment": {
+      "confirmed": "Received",
+      "farmer_claimed": "Farmer says paid",
+      "rejected": "Rejected"
     }
   },
   "book": {
@@ -352,7 +359,12 @@
     "bill_issued": "Bill {{code}}: {{minutes}} min × {{rate}}/hour = {{amount}}. Accept or dispute it.",
     "bill_reminder": "Bill {{code}} ({{amount}}) is not answered yet. It will be auto-accepted after 72 hours.",
     "bill_auto_accepted": "Bill {{code}} ({{amount}}) was auto-accepted after 72 hours.",
-    "overrun_alert": "{{farmer}}'s turn is running {{minutes}} min past its time."
+    "overrun_alert": "{{farmer}}'s turn is running {{minutes}} min past its time.",
+    "bill_disputed": "{{farmer}} disputed bill {{code}}: claims {{claimed}} min.",
+    "bill_resolved": "Bill {{code}} is now {{minutes}} min = {{amount}}.",
+    "payment_recorded": "{{amount}} ({{method}}) received. Balance {{balance}}.",
+    "payment_claimed": "{{farmer}} says they paid {{amount}} ({{method}}). Please confirm.",
+    "dues_reminder": "You owe {{balance}} at {{pump}}. Please pay."
   },
   "reason": {
     "power_cut": "Power cut",
@@ -418,7 +430,33 @@
     "paused_time": "Paused",
     "not_billed": "not billed",
     "open": "Open bill",
-    "clock_flag": "A phone's clock was wrong during this turn; check the times."
+    "clock_flag": "A phone's clock was wrong during this turn; check the times.",
+    "breakdown": "Bill breakdown",
+    "run_n": "Run {{n}}",
+    "pause_n": "Pause: {{reason}}",
+    "was": "Was {{minutes}} min = {{amount}}",
+    "paid": "Paid",
+    "claimed": "Farmer claims: {{minutes}} min — \"{{reason}}\"",
+    "owner_note": "Owner's note: {{note}}",
+    "waiting_owner": "Your dispute was sent to the owner. Waiting for a decision.",
+    "auto_accept_in": "If you do not answer, this bill is auto-accepted in {{hours}} h ({{at}}).",
+    "kept_hint": "The owner kept this bill. You can accept it.",
+    "accept": "Accept bill",
+    "dispute": "Dispute",
+    "dispute_title": "Dispute this bill",
+    "dispute_body": "The bill counts {{minutes}} minutes. How many minutes of water did you get?",
+    "claimed_label": "Minutes by your count",
+    "claimed_amount": "The bill would be {{amount}}",
+    "reason_label": "Reason",
+    "dispute_send": "Send dispute",
+    "dispute_panel": "Farmer's dispute",
+    "billed": "Billed",
+    "farmer_claims": "Farmer claims",
+    "minutes": "{{n}} min",
+    "owner_note_label": "Note (required to keep the bill)",
+    "adjust": "Accept claim ({{amount}})",
+    "keep": "Keep the bill",
+    "keep_hint": "A kept bill is not counted in dues until the farmer accepts it."
   },
   "today": {
     "title": "Today's turns",
@@ -427,5 +465,73 @@
     "running_now": "A turn is running now — open it",
     "in_inbox": "See in requests",
     "view_bill": "View bill"
+  },
+  "bills": {
+    "empty": "No bills here.",
+    "tab": {
+      "needs_answer": "Needs answer",
+      "agreed": "Agreed",
+      "disputed": "Disputed",
+      "pending": "Pending",
+      "all": "All"
+    }
+  },
+  "rules": {
+    "title": "How is the bill made?",
+    "r1": "Only running time is billed; paused time is never billed. Minutes are rounded down.",
+    "r2": "Amount = minutes × hourly rate ÷ 60, in whole taka (half rounds up).",
+    "r3": "The rate is fixed when the owner confirms the booking; later rate changes do not affect it.",
+    "r4": "Every pause has a reason and time that both sides can see.",
+    "r5": "You get make-up time equal to pauses (max 60 min); a single pause over 60 min ends the turn and gives you priority next time.",
+    "r7": "Accept or dispute each bill; with no answer in 72 hours it is auto-accepted.",
+    "r8": "If you dispute, the owner can accept your minutes or keep the bill with a note."
+  },
+  "ledger": {
+    "empty": "No records yet.",
+    "balance_due": "Due",
+    "advance": "Paid in advance",
+    "settled": "All paid",
+    "agreed": "Agreed bills",
+    "paid": "Paid",
+    "pending": "Waiting for answer",
+    "disputed": "In dispute",
+    "claimed": "Farmer says paid",
+    "oldest_unpaid": "Oldest unpaid: {{date}}",
+    "entries": "Transactions",
+    "no_entries": "No transactions.",
+    "payment": "Payment ({{method}})",
+    "i_paid": "I paid",
+    "i_paid_hint": "It is added after the owner confirms.",
+    "send_claim": "Tell the owner",
+    "claim_sent": "The owner was told. It is added once confirmed."
+  },
+  "payment": {
+    "amount": "Amount (Tk)",
+    "method": "Method",
+    "cash": "Cash",
+    "bkash": "bKash",
+    "trx": "bKash TrxID",
+    "note": "Note",
+    "farmer": "Farmer",
+    "choose_farmer": "Choose a farmer",
+    "record_title": "Record a payment",
+    "record": "Record payment",
+    "recorded": "Payment recorded; the farmer got an SMS.",
+    "claims_title": "Farmers' \"I paid\" claims",
+    "no_claims": "No claims.",
+    "recent_title": "Recent payments",
+    "none": "No payments yet.",
+    "confirm": "Confirm",
+    "reject": "Reject"
+  },
+  "dues": {
+    "title": "Dues",
+    "intro": "Oldest unpaid first.",
+    "empty": "Nobody owes anything.",
+    "total": "Total due {{amount}}",
+    "oldest": "Oldest unpaid",
+    "remind": "Remind (SMS)",
+    "reminded": "SMS sent.",
+    "record_payment": "Record payment"
   }
 }

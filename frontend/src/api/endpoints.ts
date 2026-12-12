@@ -4,7 +4,12 @@ import type {
   AuthResponse,
   Bill,
   Booking,
+  LedgerResponse,
+  LedgerRow,
   Live,
+  Payment,
+  PaymentInput,
+  UserMini,
   PumpDay,
   TurnEventInput,
   BookingDetail,
@@ -114,6 +119,45 @@ export const listBills = (q: { status?: string; pump?: number; farmer?: number }
 }
 
 export const getBill = (id: number) => apiFetch<Bill>(`bills/${id}/`)
+
+export const acceptBill = (id: number) => apiFetch<Bill>(`bills/${id}/accept/`, { method: 'POST' })
+
+export const disputeBill = (id: number, claimed_minutes: number, reason: string) =>
+  apiFetch<Bill>(`bills/${id}/dispute/`, { method: 'POST', body: { claimed_minutes, reason } })
+
+export const resolveBill = (id: number, action: 'adjust' | 'keep', note: string) =>
+  apiFetch<Bill>(`bills/${id}/resolve/`, { method: 'POST', body: { action, note } })
+
+// --- payments, ledger, dues ---
+export const listPayments = (q: { pump?: number; farmer?: number; status?: string } = {}) => {
+  const p = new URLSearchParams()
+  if (q.pump) p.set('pump', String(q.pump))
+  if (q.farmer) p.set('farmer', String(q.farmer))
+  if (q.status) p.set('status', q.status)
+  const qs = p.toString()
+  return apiFetch<ListResponse<Payment>>(`payments/${qs ? `?${qs}` : ''}`)
+}
+
+export const createPayment = (body: PaymentInput) => apiFetch<Payment>('payments/', { method: 'POST', body })
+
+export const confirmPayment = (id: number) => apiFetch<Payment>(`payments/${id}/confirm/`, { method: 'POST' })
+
+export const rejectPayment = (id: number) => apiFetch<Payment>(`payments/${id}/reject/`, { method: 'POST' })
+
+export const pumpFarmers = (pumpId: number) => apiFetch<ListResponse<UserMini>>(`pumps/${pumpId}/farmers/`)
+
+export const getLedger = (q: { pump?: number; farmer?: number } = {}) => {
+  const p = new URLSearchParams()
+  if (q.pump) p.set('pump', String(q.pump))
+  if (q.farmer) p.set('farmer', String(q.farmer))
+  const qs = p.toString()
+  return apiFetch<LedgerResponse>(`ledger/${qs ? `?${qs}` : ''}`)
+}
+
+export const getDues = (pump?: number) => apiFetch<ListResponse<LedgerRow>>(`dues/${pump ? `?pump=${pump}` : ''}`)
+
+export const remindDues = (pump_id: number, farmer_id: number) =>
+  apiFetch<{ ok: true }>('dues/remind/', { method: 'POST', body: { pump_id, farmer_id } })
 
 // --- notifications ---
 export const listNotifications = () => apiFetch<ListResponse<AppNotification>>('notifications/')

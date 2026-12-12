@@ -43,6 +43,34 @@ SMS_TEMPLATES: dict[str, dict[str, str]] = {
         "bn": "PaniPala: {farmer}-এর পালা নির্ধারিত সময়ের {minutes} মিনিট বেশি চলছে। থামাতে ভুলবেন না।",
         "en": "PaniPala: {farmer}'s turn is running {minutes} min past its time. Don't forget to stop it.",
     },
+    "bill_disputed": {
+        "bn": "PaniPala: {farmer} বিল {code}-এ আপত্তি দিয়েছেন: {claimed} মিনিট। অ্যাপে দেখুন।",
+        "en": "PaniPala: {farmer} disputed bill {code}: claims {claimed} min. Please check the app.",
+    },
+    "bill_resolved": {
+        "bn": "PaniPala: বিল {code} এখন {minutes} মিনিট = {amount}৳ ({result})।",
+        "en": "PaniPala: Bill {code} is now {minutes} min = Tk{amount} ({result}).",
+    },
+    "payment_recorded": {
+        "bn": "PaniPala: {amount}৳ ({method}) জমা হয়েছে। বাকি {balance}৳।",
+        "en": "PaniPala: Tk{amount} ({method}) received. Balance Tk{balance}.",
+    },
+    "dues_reminder": {
+        "bn": "PaniPala: {pump} পাম্পে আপনার বাকি {balance}৳। দয়া করে পরিশোধ করুন।",
+        "en": "PaniPala: You owe Tk{balance} at {pump}. Please pay.",
+    },
+}
+
+# Words substituted into templates per language.
+WORDS = {
+    "result": {
+        "bn": {"adjusted": "সংশোধিত", "kept": "বহাল"},
+        "en": {"adjusted": "adjusted", "kept": "kept"},
+    },
+    "method": {
+        "bn": {"cash": "নগদ", "bkash": "bKash"},
+        "en": {"cash": "cash", "bkash": "bKash"},
+    },
 }
 
 REASON_MAX = 60  # keep removal SMS within 2 segments
@@ -67,4 +95,7 @@ def render(kind: str, lang: str, params: dict) -> str | None:
         values["date"] = sms_date(values["date"])
     if "reason" in values:
         values["reason"] = str(values["reason"])[:REASON_MAX]
+    for key, words in WORDS.items():
+        if key in values:
+            values[key] = words.get(lang, words["en"]).get(str(values[key]), values[key])
     return templates.get(lang, templates["en"]).format(**values)
