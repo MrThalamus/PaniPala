@@ -44,7 +44,16 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "apps.core",
+    "apps.accounts",
+    "apps.pumps",
+    "apps.bookings",
+    "apps.billing",
+    "apps.notifications",
+    "apps.applink",
+    "apps.subscriptions",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -119,6 +128,7 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "EXCEPTION_HANDLER": "apps.core.exceptions.exception_handler",
 }
 
 SIMPLE_JWT = {
