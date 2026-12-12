@@ -61,6 +61,26 @@ export function addDays(isoDate: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** "1:05:09" style clock for a seconds counter (hours not padded). */
+export function clock(seconds: number, lang: string): string {
+  const s = Math.max(0, Math.floor(seconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return digits(`${h}:${pad(m)}:${pad(sec)}`, lang)
+}
+
+/** "1 h 30 m" / "১ ঘ ৩০ মি" (minutes precision). */
+export function duration(seconds: number, lang: string): string {
+  const mins = Math.max(0, Math.floor(seconds / 60))
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  const [hu, mu] = lang === 'bn' ? ['ঘ', 'মি'] : ['h', 'm']
+  const parts = h > 0 ? [`${num(h, lang)} ${hu}`, `${num(m, lang)} ${mu}`] : [`${num(m, lang)} ${mu}`]
+  return parts.join(' ')
+}
+
 /** Today's date in Dhaka as YYYY-MM-DD. */
 export function todayDhaka(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())

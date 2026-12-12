@@ -72,7 +72,11 @@
     "slot_taken": "স্লটটি এইমাত্র অন্য কেউ নিয়েছেন। আরেকটি বেছে নিন।",
     "too_late_to_cancel": "স্লট শুরুর ২ ঘণ্টার কম বাকি, বাতিল করা যাবে না।",
     "plan_inactive": "মালিকের প্ল্যান বন্ধ, তাই এখন বুকিং বা পালা চালু করা যাবে না।",
-    "invalid_transition": "এই অবস্থায় কাজটি করা যায় না।"
+    "invalid_transition": "এই অবস্থায় কাজটি করা যায় না।",
+    "pump_busy": "এই পাম্পে আরেকটি পালা চলছে।",
+    "too_early_to_start": "স্লট শুরুর ৩০ মিনিট আগে থেকে চালু করা যায়।",
+    "too_early_for_no_show": "স্লট শুরুর ১৫ মিনিট পরে \"আসেননি\" দেওয়া যায়।",
+    "out_of_order": "এই ঘটনার সময় আগের ঘটনার আগে, তাই নেওয়া গেল না।"
   },
   "sms": {
     "status": {
@@ -258,6 +262,14 @@
       "cancelled": "বাতিল (কৃষক)",
       "removed": "বাতিল (মালিক)",
       "no_show": "আসেননি"
+    },
+    "bill": {
+      "pending": "উত্তরের অপেক্ষায়",
+      "accepted": "মেনে নেওয়া",
+      "auto_accepted": "স্বয়ংক্রিয়ভাবে গৃহীত",
+      "disputed": "আপত্তি",
+      "adjusted": "সংশোধিত",
+      "kept": "মালিক বহাল রেখেছেন"
     }
   },
   "book": {
@@ -333,6 +345,87 @@
     "booking_requested": "{{farmer}} {{date}} {{start}}–{{end}} স্লট চেয়েছেন ({{pump}})।",
     "booking_confirmed": "{{date}} {{start}}–{{end}} আপনার পালা নিশ্চিত। দর {{rate}}/ঘণ্টা।",
     "booking_removed": "{{date}} {{start}}–{{end}} আপনার বুকিং মালিক বাতিল করেছেন। কারণ: {{reason}}",
-    "booking_cancelled": "{{farmer}} {{date}} {{start}}–{{end}} বুকিং বাতিল করেছেন।"
+    "booking_cancelled": "{{farmer}} {{date}} {{start}}–{{end}} বুকিং বাতিল করেছেন।",
+    "turn_next": "আপনার পালা {{start}}-এ, {{pump}}। বুকিং {{booking_code}}",
+    "turn_shifted": "বিরতির কারণে আপনার পালা আনুমানিক {{start}}-এ শুরু হবে।",
+    "turn_no_show": "{{date}} {{start}}-এর পালায় আপনি আসেননি, স্লট বাতিল। কোনো বিল নেই।",
+    "bill_issued": "বিল {{code}}: {{minutes}} মিনিট × {{rate}}/ঘণ্টা = {{amount}}। মেনে নিন বা আপত্তি দিন।",
+    "bill_reminder": "বিল {{code}} ({{amount}}) এখনো মানেননি। ৭২ ঘণ্টা পর স্বয়ংক্রিয়ভাবে গৃহীত হবে।",
+    "bill_auto_accepted": "বিল {{code}} ({{amount}}) ৭২ ঘণ্টা পর স্বয়ংক্রিয়ভাবে গৃহীত হয়েছে।",
+    "overrun_alert": "{{farmer}}-এর পালা নির্ধারিত সময়ের {{minutes}} মিনিট বেশি চলছে।"
+  },
+  "reason": {
+    "power_cut": "বিদ্যুৎ নেই",
+    "pump_fault": "পাম্প নষ্ট",
+    "farmer_request": "কৃষকের অনুরোধ",
+    "other": "অন্যান্য",
+    "auto_pause_limit": "৬০ মিনিটের বেশি বিরতি, স্বয়ংক্রিয়ভাবে বন্ধ"
+  },
+  "event": {
+    "start": "চালু",
+    "pause": "বিরতি",
+    "resume": "আবার চালু",
+    "stop": "বন্ধ"
+  },
+  "source": {
+    "app": "অ্যাপ",
+    "sms": "SMS",
+    "offline_sync": "অফলাইন থেকে",
+    "system": "সিস্টেম"
+  },
+  "turn": {
+    "start": "চালু করুন",
+    "pause": "বিরতি",
+    "resume": "আবার চালু",
+    "stop": "বন্ধ করুন",
+    "no_show": "আসেননি",
+    "open": "পালা খুলুন",
+    "pause_title": "বিরতির কারণ",
+    "pause_reason": "কেন থামাচ্ছেন?",
+    "note_optional": "নোট (ঐচ্ছিক)",
+    "stop_title": "পালা বন্ধ করবেন?",
+    "stop_summary": "{{minutes}} মিনিট × {{rate}}/ঘণ্টা = {{amount}}",
+    "stop_hint": "বন্ধ করলে কৃষকের কাছে বিল যাবে। বিরতির সময় বিলে ধরা হয় না।",
+    "stop_yes": "হ্যাঁ, বন্ধ করুন"
+  },
+  "live": {
+    "status": {
+      "not_started": "শুরু হয়নি",
+      "running": "চলছে",
+      "paused": "বিরতি",
+      "stopped": "শেষ"
+    },
+    "run_label": "মোট চলার সময়",
+    "run_time": "চলেছে {{time}}",
+    "paused_for": "বিরতি চলছে {{time}}",
+    "expected_end": "আনুমানিক শেষ",
+    "estimate": "আনুমানিক বিল",
+    "makeup": "বাড়তি সময় (বিরতির জন্য)",
+    "events": "ঘটনার তালিকা",
+    "no_events": "এখনো কিছু ঘটেনি।",
+    "clock_flag": "ফোনের ঘড়ি ভুল ছিল",
+    "overrun_owner": "নির্ধারিত সময়ের {{time}} বেশি চলছে। থামাতে ভুলবেন না।",
+    "overrun_farmer": "পালা নির্ধারিত সময়ের {{time}} বেশি চলছে।",
+    "you_are_next": "এরপর আপনার পালা",
+    "ahead_of_you": "আপনার আগে {{n}} জন",
+    "slot_starts": "স্লট শুরু {{time}}-এ",
+    "paused_banner": "বিরতি: {{reason}} ({{time}} থেকে)"
+  },
+  "bill": {
+    "title": "বিল {{code}}",
+    "formula": "{{minutes}} মিনিট × {{rate}}/ঘণ্টা = {{amount}}",
+    "run_time": "চলার সময়",
+    "paused_time": "বিরতি",
+    "not_billed": "বিলে ধরা হয়নি",
+    "open": "বিল দেখুন",
+    "clock_flag": "পালার সময় একটি ফোনের ঘড়ি ভুল ছিল, সময় মিলিয়ে দেখুন।"
+  },
+  "today": {
+    "title": "আজকের পালা",
+    "empty": "আজ কোনো বুকিং নেই।",
+    "no_pump": "আগে পাম্প নিবন্ধন করুন",
+    "running_now": "এখন একটি পালা চলছে — খুলুন",
+    "in_inbox": "অনুরোধে দেখুন",
+    "view_bill": "বিল দেখুন"
   }
 }

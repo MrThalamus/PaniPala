@@ -12,8 +12,10 @@ from apps.pumps.models import Plot, Pump
 from apps.pumps.views import valid
 
 from . import services
+from .live import live_for
 from .models import Booking
-from .serializers import BookingCreateSerializer, BookingDetailSerializer, BookingSerializer
+from .serializers import (BookingCreateSerializer, BookingDetailSerializer, BookingSerializer,
+                          TurnEventInputSerializer)
 
 UPCOMING_STATUSES = ("requested", "confirmed", "running", "paused")
 
@@ -107,3 +109,28 @@ def remove(request, pk):
 def cancel(request, pk):
     b = services.cancel_booking(get_booking(request.user, pk), request.user)
     return _action_response(request.user, b)
+
+
+@api_view(["POST"])
+@permission_classes([IsOwner])
+def no_show(request, pk):
+    b = services.no_show(get_booking(request.user, pk), request.user)
+    return _action_response(request.user, b)
+
+
+@api_view(["GET"])
+@permission_classes([IsFarmerOrOwner])
+def live(request, pk):
+    return Response(live_for(get_booking(request.user, pk)))
+
+
+@api_view(["POST"])
+@permission_classes([IsOwner])
+def events(request, pk):
+    b = get_booking(request.user, pk)
+    data = valid(TurnEventInputSerializer(data=request.data))
+    b, duplicate = services.turn_event(
+        b, request.user, data["type"], reason=data.get("reason", ""), note=data.get("note", ""),
+        device_time=data.get("device_time"), client_uuid=data.get("client_uuid"),
+    )
+    return Response({**live_for(get_booking(request.user, b.pk)), "duplicate": duplicate})

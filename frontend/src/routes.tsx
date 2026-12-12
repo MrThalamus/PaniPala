@@ -9,6 +9,8 @@ import Bookings from './pages/farmer/Bookings.tsx'
 import Plots from './pages/farmer/Plots.tsx'
 import Inbox from './pages/owner/Inbox.tsx'
 import PumpForm from './pages/owner/PumpForm.tsx'
+import Today from './pages/owner/Today.tsx'
+import TurnControl from './pages/owner/TurnControl.tsx'
 import { homeFor, useAuth } from './auth/AuthContext.tsx'
 import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx'
 import AppShell from './components/layout/AppShell.tsx'
@@ -62,6 +64,8 @@ export default function AppRoutes() {
           <Route path="pumps/new" element={<PumpForm />} />
           <Route path="pumps/:id" element={<PumpForm />} />
           <Route path="inbox" element={<Inbox />} />
+          <Route path="today" element={<Today />} />
+          <Route path="turn/:id" element={<TurnControl />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />

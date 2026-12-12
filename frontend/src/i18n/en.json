@@ -72,7 +72,11 @@
     "slot_taken": "Someone just took this slot. Choose another.",
     "too_late_to_cancel": "Less than 2 hours to the slot, so it cannot be cancelled.",
     "plan_inactive": "The owner's plan is paused, so bookings and turns cannot start now.",
-    "invalid_transition": "This cannot be done in the current state."
+    "invalid_transition": "This cannot be done in the current state.",
+    "pump_busy": "Another turn is running on this pump.",
+    "too_early_to_start": "A turn can start at most 30 minutes before its slot.",
+    "too_early_for_no_show": "No-show can be marked 15 minutes after the slot starts.",
+    "out_of_order": "This event is older than the previous one, so it was not saved."
   },
   "sms": {
     "status": {
@@ -258,6 +262,14 @@
       "cancelled": "Cancelled (farmer)",
       "removed": "Removed (owner)",
       "no_show": "No-show"
+    },
+    "bill": {
+      "pending": "Waiting for answer",
+      "accepted": "Accepted",
+      "auto_accepted": "Auto-accepted",
+      "disputed": "Disputed",
+      "adjusted": "Adjusted",
+      "kept": "Kept by owner"
     }
   },
   "book": {
@@ -333,6 +345,87 @@
     "booking_requested": "{{farmer}} asked for {{date}} {{start}}–{{end}} ({{pump}}).",
     "booking_confirmed": "Your {{date}} {{start}}–{{end}} turn is confirmed. Rate {{rate}}/hour.",
     "booking_removed": "The owner removed your {{date}} {{start}}–{{end}} booking. Reason: {{reason}}",
-    "booking_cancelled": "{{farmer}} cancelled the {{date}} {{start}}–{{end}} booking."
+    "booking_cancelled": "{{farmer}} cancelled the {{date}} {{start}}–{{end}} booking.",
+    "turn_next": "Your turn is at {{start}}, {{pump}}. Booking {{booking_code}}",
+    "turn_shifted": "Because of a pause, your turn will start at about {{start}}.",
+    "turn_no_show": "You did not come for your {{date}} {{start}} turn. Slot cancelled, no bill.",
+    "bill_issued": "Bill {{code}}: {{minutes}} min × {{rate}}/hour = {{amount}}. Accept or dispute it.",
+    "bill_reminder": "Bill {{code}} ({{amount}}) is not answered yet. It will be auto-accepted after 72 hours.",
+    "bill_auto_accepted": "Bill {{code}} ({{amount}}) was auto-accepted after 72 hours.",
+    "overrun_alert": "{{farmer}}'s turn is running {{minutes}} min past its time."
+  },
+  "reason": {
+    "power_cut": "Power cut",
+    "pump_fault": "Pump fault",
+    "farmer_request": "Farmer's request",
+    "other": "Other",
+    "auto_pause_limit": "Paused over 60 min, stopped automatically"
+  },
+  "event": {
+    "start": "Started",
+    "pause": "Paused",
+    "resume": "Resumed",
+    "stop": "Stopped"
+  },
+  "source": {
+    "app": "App",
+    "sms": "SMS",
+    "offline_sync": "Synced offline",
+    "system": "System"
+  },
+  "turn": {
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "no_show": "No-show",
+    "open": "Open turn",
+    "pause_title": "Pause reason",
+    "pause_reason": "Why are you pausing?",
+    "note_optional": "Note (optional)",
+    "stop_title": "Stop this turn?",
+    "stop_summary": "{{minutes}} min × {{rate}}/hour = {{amount}}",
+    "stop_hint": "Stopping sends the bill to the farmer. Paused time is not billed.",
+    "stop_yes": "Yes, stop"
+  },
+  "live": {
+    "status": {
+      "not_started": "Not started",
+      "running": "Running",
+      "paused": "Paused",
+      "stopped": "Finished"
+    },
+    "run_label": "Total running time",
+    "run_time": "Ran {{time}}",
+    "paused_for": "Paused for {{time}}",
+    "expected_end": "Expected end",
+    "estimate": "Estimated bill",
+    "makeup": "Make-up time (for pauses)",
+    "events": "Event log",
+    "no_events": "Nothing yet.",
+    "clock_flag": "Phone clock was wrong",
+    "overrun_owner": "Running {{time}} past the planned end. Remember to stop it.",
+    "overrun_farmer": "The turn is running {{time}} past the planned end.",
+    "you_are_next": "You are next",
+    "ahead_of_you": "{{n}} ahead of you",
+    "slot_starts": "Slot starts at {{time}}",
+    "paused_banner": "Paused: {{reason}} (since {{time}})"
+  },
+  "bill": {
+    "title": "Bill {{code}}",
+    "formula": "{{minutes}} min × {{rate}}/hour = {{amount}}",
+    "run_time": "Running time",
+    "paused_time": "Paused",
+    "not_billed": "not billed",
+    "open": "Open bill",
+    "clock_flag": "A phone's clock was wrong during this turn; check the times."
+  },
+  "today": {
+    "title": "Today's turns",
+    "empty": "No bookings today.",
+    "no_pump": "Register your pump first",
+    "running_now": "A turn is running now — open it",
+    "in_inbox": "See in requests",
+    "view_bill": "View bill"
   }
 }

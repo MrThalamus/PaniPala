@@ -1,5 +1,7 @@
 """Billing write services. All writes run inside transaction.atomic() and write AuditLog."""
 
+from datetime import timedelta
+
 from django.db import transaction
 
 from apps.core import timeutil
@@ -8,6 +10,9 @@ from apps.core.codes import unique_code
 
 from .engine import Ev, compute_bill
 from .models import Bill
+
+AUTO_ACCEPT_AFTER = timedelta(hours=72)  # R7
+REMINDER_AFTER = timedelta(hours=24)  # R7
 
 
 def create_bill_for(booking, actor=None, source: str = "system", now=None) -> Bill:
@@ -37,3 +42,48 @@ def create_bill_for(booking, actor=None, source: str = "system", now=None) -> Bi
             "rate": bill.rate, "amount_taka": bill.amount_taka,
         }, source=source)
     return bill
+
+
+def bill_params(bill: Bill) -> dict:
+    """JSON-safe notification params for a bill."""
+    b = bill.booking
+    return {
+        "bill_id": bill.pk,
+        "code": bill.code,
+        "booking_id": b.pk,
+        "booking_code": b.code,
+        "pump": bill.pump.name,
+        "farmer": bill.farmer.name,
+        "date": b.date.isoformat(),
+        "minutes": bill.billed_minutes,
+        "rate": bill.rate,
+        "amount": bill.amount_taka,
+        "paused": bill.paused_seconds // 60,
+    }
+
+
+def auto_accept_bill(bill: Bill, now=None) -> Bill:
+    """R7: a pending bill becomes auto_accepted after 72 h (system actor)."""
+    from apps.notifications.services import notify
+
+    now = now or timeutil.now()
+    with transaction.atomic():
+        bill = Bill.objects.select_for_update().get(pk=bill.pk)
+        if bill.status != Bill.Status.PENDING:
+            return bill
+        bill.status = Bill.Status.AUTO_ACCEPTED
+        bill.responded_at = now
+        bill.save(update_fields=["status", "responded_at"])
+        audit(None, "bill.auto_accept", bill, {"status": "pending"}, {"status": bill.status}, source="system")
+    params = bill_params(bill)
+    notify(bill.farmer, "bill_auto_accepted", params, sms=False)
+    notify(bill.pump.owner, "bill_auto_accepted", params, sms=False)
+    return bill
+
+
+def send_bill_reminder(bill: Bill, now=None) -> None:
+    from apps.notifications.services import notify
+
+    bill.reminder_sent_at = now or timeutil.now()
+    bill.save(update_fields=["reminder_sent_at"])
+    notify(bill.farmer, "bill_reminder", bill_params(bill), sms=True)

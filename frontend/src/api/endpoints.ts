@@ -2,7 +2,11 @@ import { apiFetch } from './client.ts'
 import type {
   AppNotification,
   AuthResponse,
+  Bill,
   Booking,
+  Live,
+  PumpDay,
+  TurnEventInput,
   BookingDetail,
   BookingQuery,
   Health,
@@ -87,6 +91,29 @@ export const removeBooking = (id: number, reason: string) =>
   apiFetch<Booking>(`bookings/${id}/remove/`, { method: 'POST', body: { reason } })
 
 export const cancelBooking = (id: number) => apiFetch<Booking>(`bookings/${id}/cancel/`, { method: 'POST' })
+
+export const noShowBooking = (id: number) => apiFetch<Booking>(`bookings/${id}/no-show/`, { method: 'POST' })
+
+// --- turns ---
+export const getLive = (id: number) => apiFetch<Live>(`bookings/${id}/live/`)
+
+export const postTurnEvent = (id: number, body: TurnEventInput) =>
+  apiFetch<Live>(`bookings/${id}/events/`, { method: 'POST', body })
+
+export const pumpDay = (pumpId: number, date?: string) =>
+  apiFetch<PumpDay>(`pumps/${pumpId}/day/${date ? `?date=${encodeURIComponent(date)}` : ''}`)
+
+// --- bills ---
+export const listBills = (q: { status?: string; pump?: number; farmer?: number } = {}) => {
+  const p = new URLSearchParams()
+  if (q.status) p.set('status', q.status)
+  if (q.pump) p.set('pump', String(q.pump))
+  if (q.farmer) p.set('farmer', String(q.farmer))
+  const qs = p.toString()
+  return apiFetch<ListResponse<Bill>>(`bills/${qs ? `?${qs}` : ''}`)
+}
+
+export const getBill = (id: number) => apiFetch<Bill>(`bills/${id}/`)
 
 // --- notifications ---
 export const listNotifications = () => apiFetch<ListResponse<AppNotification>>('notifications/')

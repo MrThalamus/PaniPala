@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from apps.core import timeutil
 from apps.core.exceptions import validation_error
-from apps.core.permissions import IsFarmer, IsFarmerOrOwner
+from apps.core.permissions import IsFarmer, IsFarmerOrOwner, IsOwner
 
 from . import services
 from .models import Plot, Pump
@@ -92,6 +92,22 @@ def pump_slots(request, pk):
     pump = _get_pump(request.user, pk)
     d = _parse_date(request.query_params.get("date"))
     return Response({"date": d.isoformat(), "slots": slots_for(pump, d, request.user)})
+
+
+@api_view(["GET"])
+@permission_classes([IsOwner])
+def pump_day(request, pk):
+    """Owner's day sheet: all bookings of the day (any status) by slot + the running turn."""
+    from apps.bookings.models import Booking
+    from apps.bookings.serializers import BookingSerializer
+
+    pump = _get_pump(request.user, pk)
+    d = _parse_date(request.query_params.get("date"))
+    day = (Booking.objects.select_related("pump", "farmer", "plot", "bill")
+           .filter(pump=pump, date=d).order_by("slot_no", "id"))
+    running = Booking.objects.filter(pump=pump, status__in=("running", "paused")).values_list("pk", flat=True).first()
+    return Response({"date": d.isoformat(), "bookings": BookingSerializer(day, many=True).data,
+                     "running_booking_id": running})
 
 
 # --- plots (farmer only) ---------------------------------------------------------------------

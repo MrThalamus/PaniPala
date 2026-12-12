@@ -74,3 +74,96 @@ def cancel_booking(b: Booking, farmer, source: str = "app") -> Booking:
     b = transition(b, "cancel", farmer, source=source)
     notify(b.pump.owner, "booking_cancelled", booking_params(b), sms=False)
     return b
+
+
+# --- turns (MASTER_PROMPT 6.3, R4-R6, R9) -------------------------------------------------------
+
+EVENT_TYPES = ("start", "pause", "resume", "stop")
+SHIFT_NOTIFY_AFTER = timedelta(minutes=5)
+
+
+def _hhmm(dt) -> str:
+    return timezone.localtime(dt).strftime("%H:%M")
+
+
+def next_confirmed(b: Booking) -> Booking | None:
+    """The next confirmed turn of the same pump on the same day."""
+    return (Booking.objects.select_related("farmer", "pump")
+            .filter(pump_id=b.pump_id, date=b.date, status="confirmed", slot_start__gt=b.slot_start)
+            .order_by("slot_start").first())
+
+
+def send_turn_next(nxt: Booking, now, start=None) -> None:
+    """turn_next SMS once per booking (next_alert_sent_at guards it)."""
+    nxt.next_alert_sent_at = now
+    nxt.save(update_fields=["next_alert_sent_at", "updated_at"])
+    start = start or nxt.shift_alert_start or nxt.slot_start
+    notify(nxt.farmer, "turn_next", {**booking_params(nxt), "start": _hhmm(start)}, sms=True)
+
+
+def _notify_shift(b: Booking, action: str, now) -> None:
+    """If this turn moves the next farmer's estimated start by >= 5 min, tell them (turn_shifted)."""
+    from .live import expected_end
+
+    nxt = next_confirmed(b)
+    if nxt is None:
+        return
+    end = now if action == "stop" else expected_end(b, now)
+    estimate = max(nxt.slot_start, end)
+    baseline = nxt.shift_alert_start or nxt.slot_start
+    if abs(estimate - baseline) >= SHIFT_NOTIFY_AFTER:
+        nxt.shift_alert_start = estimate
+        nxt.save(update_fields=["shift_alert_start", "updated_at"])
+        notify(nxt.farmer, "turn_shifted", {**booking_params(nxt), "start": _hhmm(estimate)}, sms=True)
+
+
+def _after_event(b: Booking, action: str, now) -> None:
+    if action == "stop":
+        from apps.billing.services import bill_params
+
+        bill = b.bill
+        notify(b.farmer, "bill_issued", bill_params(bill), sms=True)
+        nxt = next_confirmed(b)
+        if nxt is not None and nxt.next_alert_sent_at is None:
+            send_turn_next(nxt, now, start=max(nxt.slot_start, now))
+    if action in ("pause", "resume", "stop"):
+        _notify_shift(b, action, now)
+
+
+def turn_event(b: Booking, owner, type_: str, *, reason: str = "", note: str = "", device_time=None,
+               client_uuid=None, source: str = "app") -> tuple[Booking, bool]:
+    """Start/pause/resume/stop. Returns (booking, duplicate). A repeated client_uuid changes nothing."""
+    from django.db import IntegrityError
+
+    from apps.core.exceptions import validation_error
+
+    from .models import TurnEvent
+
+    if type_ not in EVENT_TYPES:
+        raise validation_error({"type": ["invalid_choice"]})
+    if client_uuid and TurnEvent.objects.filter(client_uuid=client_uuid).exists():
+        b.refresh_from_db()
+        return b, True
+    try:
+        b = transition(b, type_, owner, source=source, reason=reason, note=note, device_time=device_time,
+                       client_uuid=client_uuid)
+    except IntegrityError:
+        if client_uuid and TurnEvent.objects.filter(client_uuid=client_uuid).exists():  # concurrent duplicate
+            b.refresh_from_db()
+            return b, True
+        raise
+    _after_event(b, type_, timeutil.now())
+    return b, False
+
+
+def auto_stop(b: Booking) -> Booking:
+    """R5: system stop after one continuous pause > 60 min (jobs runner)."""
+    b = transition(b, "stop", None)
+    _after_event(b, "stop", timeutil.now())
+    return b
+
+
+def no_show(b: Booking, owner, source: str = "app") -> Booking:
+    b = transition(b, "no_show", owner, source=source)
+    notify(b.farmer, "turn_no_show", booking_params(b), sms=True)
+    return b

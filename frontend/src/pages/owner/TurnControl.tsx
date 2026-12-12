@@ -1,0 +1,168 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useParams } from 'react-router-dom'
+import { getBill, getBooking, getLive, postTurnEvent } from '../../api/endpoints.ts'
+import { errorMessage } from '../../api/errors.ts'
+import type { Live, PauseReason, TurnEventType } from '../../api/types.ts'
+import { newUuid } from '../../api/uuid.ts'
+import BillCard from '../../components/BillCard.tsx'
+import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
+import EventLog from '../../components/EventLog.tsx'
+import TurnTimer, { useTicking } from '../../components/TurnTimer.tsx'
+import Button from '../../components/ui/Button.tsx'
+import Card from '../../components/ui/Card.tsx'
+import { controlCls } from '../../components/ui/Input.tsx'
+import Modal from '../../components/ui/Modal.tsx'
+import Spinner from '../../components/ui/Spinner.tsx'
+import { amountFor } from '../../lib/billing.ts'
+import { date as fmtDate, duration, num, taka, timeOf } from '../../i18n/format.ts'
+
+const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
+const REASONS: PauseReason[] = ['power_cut', 'pump_fault', 'farmer_request', 'other']
+
+export default function TurnControl() {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const id = Number(useParams().id)
+  const qc = useQueryClient()
+  const booking = useQuery({ queryKey: ['bookings', id], queryFn: () => getBooking(id) })
+  const active = booking.data && ['confirmed', 'running', 'paused'].includes(booking.data.status)
+  const live = useQuery({
+    queryKey: ['bookings', id, 'live'],
+    queryFn: () => getLive(id),
+    refetchInterval: active ? POLL_MS : false,
+    refetchIntervalInBackground: false,
+  })
+  const billId = booking.data?.bill_id
+  const bill = useQuery({ queryKey: ['bills', billId], queryFn: () => getBill(billId!), enabled: !!billId })
+  const ticking = useTicking(live.data, live.dataUpdatedAt)
+
+  const [pauseOpen, setPauseOpen] = useState(false)
+  const [stopOpen, setStopOpen] = useState(false)
+  const [reason, setReason] = useState<PauseReason>('power_cut')
+  const [note, setNote] = useState('')
+
+  const send = useMutation({
+    mutationFn: (v: { type: TurnEventType; reason?: PauseReason; note?: string }) =>
+      postTurnEvent(id, { ...v, device_time: new Date().toISOString(), client_uuid: newUuid() }),
+    onSuccess: (data: Live) => {
+      qc.setQueryData(['bookings', id, 'live'], data)
+      qc.invalidateQueries({ queryKey: ['bookings', id] })
+      qc.invalidateQueries({ queryKey: ['pumps'] })
+      setPauseOpen(false)
+      setStopOpen(false)
+      setNote('')
+    },
+  })
+
+  if (booking.isPending || live.isPending) return <Spinner />
+  if (booking.isError) return <p className="text-red-700">{errorMessage(t, booking.error)}</p>
+  if (live.isError) return <p className="text-red-700">{errorMessage(t, live.error)}</p>
+  const b = booking.data
+  const l = live.data
+  const stopMinutes = Math.floor(ticking.run / 60)
+  const rate = b.locked_rate ?? 0
+
+  return (
+    <div className="space-y-4">
+      <Link to="/o/today" className="inline-flex min-h-11 items-center text-emerald-700">← {t('nav.today')}</Link>
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold">{b.farmer.name}</h1>
+            <p className="text-slate-600">{b.plot.name} · {fmtDate(b.date, lang)} · {timeOf(b.slot_start, lang)}–{timeOf(b.slot_end, lang)}</p>
+          </div>
+          <BookingStatusBadge status={b.status} />
+        </div>
+      </Card>
+
+      <Card>
+        <TurnTimer live={l} fetchedAt={live.dataUpdatedAt} />
+        <dl className="mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2 text-center text-sm">
+          <div className="rounded-lg bg-slate-50 p-2">
+            <dt className="text-slate-500">{t('live.expected_end')}</dt>
+            <dd className="font-semibold">{timeOf(l.expected_end, lang)}</dd>
+          </div>
+          <div className="rounded-lg bg-slate-50 p-2">
+            <dt className="text-slate-500">{t('live.estimate')}</dt>
+            <dd className="font-semibold">{taka(amountFor(stopMinutes, rate), lang)}</dd>
+          </div>
+          {l.makeup_seconds > 0 && (
+            <div className="col-span-2 rounded-lg bg-slate-50 p-2">
+              <dt className="text-slate-500">{t('live.makeup')}</dt>
+              <dd className="font-semibold">{duration(l.makeup_seconds, lang)}</dd>
+            </div>
+          )}
+        </dl>
+        {ticking.overrun > 0 && (
+          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-800">
+            {t('live.overrun_owner', { time: duration(ticking.overrun, lang) })}
+          </p>
+        )}
+
+        {send.isError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-red-800">{errorMessage(t, send.error)}</p>}
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {b.status === 'confirmed' && (
+            <Button className="min-h-14 text-lg sm:col-span-2" onClick={() => send.mutate({ type: 'start' })} disabled={send.isPending}>
+              ▶ {t('turn.start')}
+            </Button>
+          )}
+          {b.status === 'running' && (
+            <Button className="min-h-14 bg-orange-600 text-lg hover:bg-orange-700" onClick={() => setPauseOpen(true)}>
+              ❚❚ {t('turn.pause')}
+            </Button>
+          )}
+          {b.status === 'paused' && (
+            <Button className="min-h-14 text-lg" onClick={() => send.mutate({ type: 'resume' })} disabled={send.isPending}>
+              ▶ {t('turn.resume')}
+            </Button>
+          )}
+          {(b.status === 'running' || b.status === 'paused') && (
+            <Button variant="danger" className="min-h-14 text-lg" onClick={() => setStopOpen(true)}>■ {t('turn.stop')}</Button>
+          )}
+        </div>
+      </Card>
+
+      {bill.data && <BillCard bill={bill.data} href={`/o/bills/${bill.data.id}`} />}
+
+      <Card title={t('live.events')}>
+        <EventLog events={l.events} />
+      </Card>
+
+      <Modal open={pauseOpen} title={t('turn.pause_title')} onClose={() => setPauseOpen(false)}
+             footer={<>
+               <Button variant="secondary" onClick={() => setPauseOpen(false)}>{t('common.cancel')}</Button>
+               <Button className="bg-orange-600 hover:bg-orange-700" disabled={send.isPending}
+                       onClick={() => send.mutate({ type: 'pause', reason, note: note.trim() || undefined })}>{t('turn.pause')}</Button>
+             </>}>
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-slate-600">{t('turn.pause_reason')}</legend>
+          {REASONS.map((r) => (
+            <label key={r} className={`flex min-h-12 items-center gap-3 rounded-lg border-2 px-3 ${reason === r ? 'border-orange-500 bg-orange-50' : 'border-slate-200'}`}>
+              <input type="radio" name="pause-reason" className="h-5 w-5 accent-orange-600" checked={reason === r} onChange={() => setReason(r)} />
+              <span className="font-medium">{t(`reason.${r}`)}</span>
+            </label>
+          ))}
+        </fieldset>
+        <label className="mt-3 block">
+          <span className="mb-1 block text-sm text-slate-600">{t('turn.note_optional')}</span>
+          <input className={controlCls} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </Modal>
+
+      <Modal open={stopOpen} title={t('turn.stop_title')} onClose={() => setStopOpen(false)}
+             footer={<>
+               <Button variant="secondary" onClick={() => setStopOpen(false)}>{t('common.cancel')}</Button>
+               <Button variant="danger" disabled={send.isPending} onClick={() => send.mutate({ type: 'stop' })}>{t('turn.stop_yes')}</Button>
+             </>}>
+        <p className="text-lg">
+          {t('turn.stop_summary', { minutes: num(stopMinutes, lang), rate: taka(rate, lang), amount: taka(amountFor(stopMinutes, rate), lang) })}
+        </p>
+        <p className="mt-2 text-sm text-slate-600">{t('turn.stop_hint')}</p>
+      </Modal>
+    </div>
+  )
+}

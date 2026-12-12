@@ -2,16 +2,92 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { cancelBooking, getBooking } from '../../api/endpoints.ts'
+import { cancelBooking, getBill, getBooking, getLive } from '../../api/endpoints.ts'
 import { errorMessage } from '../../api/errors.ts'
+import type { BookingDetail as BookingDetailType } from '../../api/types.ts'
+import BillCard from '../../components/BillCard.tsx'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
+import EventLog from '../../components/EventLog.tsx'
+import TurnTimer, { useTicking } from '../../components/TurnTimer.tsx'
+import { amountFor } from '../../lib/billing.ts'
 import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
 import Modal from '../../components/ui/Modal.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
-import { date as fmtDate, digits, taka, timeOf } from '../../i18n/format.ts'
+import { date as fmtDate, digits, duration, num, taka, timeOf } from '../../i18n/format.ts'
 
 const CANCEL_BEFORE_MS = 2 * 60 * 60 * 1000
+const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
+const LIVE_STATUSES = ['confirmed', 'running', 'paused']
+
+/** Farmer's live view: queue position, running timer, pause banner, expected end, estimate, events. */
+function LiveSection({ booking }: { booking: BookingDetailType }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const polling = LIVE_STATUSES.includes(booking.status)
+  const live = useQuery({
+    queryKey: ['bookings', booking.id, 'live'],
+    queryFn: () => getLive(booking.id),
+    refetchInterval: polling ? POLL_MS : false,
+    refetchIntervalInBackground: false,
+  })
+  const bill = useQuery({
+    queryKey: ['bills', booking.bill_id],
+    queryFn: () => getBill(booking.bill_id!),
+    enabled: !!booking.bill_id,
+  })
+  const ticking = useTicking(live.data, live.dataUpdatedAt)
+  if (live.isPending) return <Spinner />
+  if (live.isError) return <p className="text-red-700">{errorMessage(t, live.error)}</p>
+  const l = live.data
+  const lastPause = [...l.events].reverse().find((e) => e.type === 'pause')
+
+  return (
+    <>
+      {booking.status === 'confirmed' && (
+        <Card>
+          <p className="text-center text-lg font-semibold" aria-live="polite">
+            {l.queue_position === 0
+              ? t('live.you_are_next')
+              : t('live.ahead_of_you', { n: num(l.queue_position, lang), count: l.queue_position })}
+          </p>
+          <p className="mt-1 text-center text-slate-600">{t('live.slot_starts', { time: timeOf(booking.slot_start, lang) })}</p>
+        </Card>
+      )}
+      {(booking.status === 'running' || booking.status === 'paused') && (
+        <Card>
+          {booking.status === 'paused' && lastPause && (
+            <p className="mb-4 rounded-lg bg-orange-50 px-3 py-2 text-center font-semibold text-orange-900" role="status">
+              {t('live.paused_banner', { reason: t(`reason.${lastPause.reason}`), time: timeOf(lastPause.effective_time, lang) })}
+            </p>
+          )}
+          <TurnTimer live={l} fetchedAt={live.dataUpdatedAt} />
+          <dl className="mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2 text-center text-sm">
+            <div className="rounded-lg bg-slate-50 p-2">
+              <dt className="text-slate-500">{t('live.expected_end')}</dt>
+              <dd className="font-semibold">{timeOf(l.expected_end, lang)}</dd>
+            </div>
+            <div className="rounded-lg bg-slate-50 p-2">
+              <dt className="text-slate-500">{t('live.estimate')}</dt>
+              <dd className="font-semibold">{taka(amountFor(Math.floor(ticking.run / 60), l.locked_rate ?? 0), lang)}</dd>
+            </div>
+          </dl>
+          {ticking.overrun > 0 && (
+            <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-center text-amber-900">
+              {t('live.overrun_farmer', { time: duration(ticking.overrun, lang) })}
+            </p>
+          )}
+        </Card>
+      )}
+      {bill.data && <BillCard bill={bill.data} href={`/f/bills/${bill.data.id}`} />}
+      {l.events.length > 0 && (
+        <Card title={t('live.events')}>
+          <EventLog events={l.events} />
+        </Card>
+      )}
+    </>
+  )
+}
 
 export default function BookingDetail() {
   const { t, i18n } = useTranslation()
@@ -20,7 +96,13 @@ export default function BookingDetail() {
   const location = useLocation()
   const qc = useQueryClient()
   const [asking, setAsking] = useState(false)
-  const booking = useQuery({ queryKey: ['bookings', id], queryFn: () => getBooking(id) })
+  const booking = useQuery({
+    queryKey: ['bookings', id],
+    queryFn: () => getBooking(id),
+    // keep status / bill_id fresh while the turn is live
+    refetchInterval: (q) => (q.state.data && LIVE_STATUSES.includes(q.state.data.status) ? POLL_MS : false),
+    refetchIntervalInBackground: false,
+  })
   const cancel = useMutation({
     mutationFn: () => cancelBooking(id),
     onSuccess: () => {
@@ -65,6 +147,8 @@ export default function BookingDetail() {
         )}
         {b.is_priority && <p className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-blue-900">{t('booking.priority_note')}</p>}
       </Card>
+
+      {[...LIVE_STATUSES, 'completed'].includes(b.status) && <LiveSection booking={b} />}
 
       {cancellable && (
         <Card>

@@ -55,6 +55,14 @@ class BookingDetailSerializer(BookingSerializer):
         return TurnEventSerializer(obj.events.select_related("actor").order_by("effective_time", "id"), many=True).data
 
 
+class TurnEventInputSerializer(serializers.Serializer):
+    type = serializers.ChoiceField(choices=["start", "pause", "resume", "stop"])
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=20)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    device_time = serializers.DateTimeField(required=False, allow_null=True)
+    client_uuid = serializers.UUIDField(required=False, allow_null=True)
+
+
 class BookingCreateSerializer(serializers.Serializer):
     pump_id = serializers.IntegerField()
     plot_id = serializers.IntegerField()

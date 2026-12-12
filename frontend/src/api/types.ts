@@ -140,6 +140,69 @@ export interface BookingDetail extends Booking {
   events: TurnEvent[]
 }
 
+export type PauseReason = 'power_cut' | 'pump_fault' | 'farmer_request' | 'other'
+
+export interface Live {
+  booking_id: number
+  status: 'not_started' | 'running' | 'paused' | 'stopped'
+  server_time: string
+  run_seconds: number
+  paused_seconds: number
+  current_pause_seconds: number
+  makeup_seconds: number
+  expected_end: string
+  overrun_seconds: number
+  queue_position: number
+  events: TurnEvent[]
+  locked_rate: number | null
+  estimated_amount_taka: number
+  duplicate?: boolean
+}
+
+export interface TurnEventInput {
+  type: TurnEventType
+  reason?: PauseReason
+  note?: string
+  device_time?: string
+  client_uuid?: string
+}
+
+export interface PumpDay {
+  date: string
+  bookings: Booking[]
+  running_booking_id: number | null
+}
+
+export type BillStatus = 'pending' | 'accepted' | 'auto_accepted' | 'disputed' | 'adjusted' | 'kept'
+
+export interface Bill {
+  id: number
+  code: string
+  booking_id: number
+  booking_code: string
+  pump: { id: number; name: string }
+  farmer: UserMini
+  date: string
+  slot_no: number
+  run_seconds: number
+  paused_seconds: number
+  billed_minutes: number
+  original_minutes: number
+  rate: number
+  amount_taka: number
+  original_amount_taka: number
+  status: BillStatus
+  claimed_minutes: number | null
+  dispute_reason: string
+  owner_note: string
+  issued_at: string
+  responded_at: string | null
+  clock_flag: boolean
+  is_paid: boolean
+  auto_accept_at: string | null
+  events: TurnEvent[]
+}
+
 export interface BookingQuery {
   date?: string
   status?: string

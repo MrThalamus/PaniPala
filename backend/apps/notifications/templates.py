@@ -17,6 +17,32 @@ SMS_TEMPLATES: dict[str, dict[str, str]] = {
         "bn": "PaniPala: {date} স্লট {slot} বাতিল করেছেন মালিক। কারণ: {reason}",
         "en": "PaniPala: The owner cancelled your {date} slot {slot}. Reason: {reason}",
     },
+    "turn_next": {
+        "bn": "PaniPala: আপনার পালা {start}-এ, পাম্প {pump}। বুকিং {booking_code}",
+        "en": "PaniPala: Your turn is at {start}, pump {pump}. Booking {booking_code}",
+    },
+    "turn_shifted": {
+        "bn": "PaniPala: বিরতির কারণে আপনার পালা আনুমানিক {start}-এ শুরু হবে।",
+        "en": "PaniPala: Because of a pause, your turn will start at about {start}.",
+    },
+    "turn_no_show": {
+        "bn": "PaniPala: {date} {start}-এর পালায় আপনি আসেননি, স্লট বাতিল। কোনো বিল নেই।",
+        "en": "PaniPala: You did not come for your {date} {start} turn. Slot cancelled, no bill.",
+    },
+    "bill_issued": {
+        "bn": "PaniPala বিল {code}: {minutes} মিনিট x {rate}৳/ঘণ্টা = {amount}৳ (বিরতি {paused} মি. বাদ)। "
+              "মানলে: PANI OK {code} । আপত্তি: PANI NO {code} <মিনিট>",
+        "en": "PaniPala bill {code}: {minutes} min x Tk{rate}/h = Tk{amount} (paused {paused} min not billed). "
+              "Reply PANI OK {code} or PANI NO {code} <minutes>",
+    },
+    "bill_reminder": {
+        "bn": "PaniPala: বিল {code} ({amount}৳) এখনো মানেননি। ৭২ ঘণ্টা পর স্বয়ংক্রিয়ভাবে গৃহীত হবে।",
+        "en": "PaniPala: Bill {code} (Tk{amount}) is not answered yet. It will be auto-accepted after 72 hours.",
+    },
+    "overrun_alert": {
+        "bn": "PaniPala: {farmer}-এর পালা নির্ধারিত সময়ের {minutes} মিনিট বেশি চলছে। থামাতে ভুলবেন না।",
+        "en": "PaniPala: {farmer}'s turn is running {minutes} min past its time. Don't forget to stop it.",
+    },
 }
 
 REASON_MAX = 60  # keep removal SMS within 2 segments

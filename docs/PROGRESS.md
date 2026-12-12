@@ -155,3 +155,25 @@
 - Second farmer: slot 3 shows বুক করা; API returns 409 `slot_taken`.
 - Owner removes a booking with a reason → farmer gets notification + SMS on `/dev/sms`.
 - Cancel within 2 h of the slot is blocked (UI message + API 409).
+
+## Phase 6 — Turn control, live status, bills, jobs (12 Dec 2026)
+
+**Done**
+- Backend: `bookings/live.py` (`live_for`, queue position, expected end), `bookings/services.py` (`turn_event` with `client_uuid` idempotency incl. concurrent duplicates, `no_show`, `auto_stop`; `bill_issued` to farmer and `turn_next` to the next farmer on stop; `turn_shifted` when the next estimated start moves ≥ 5 min), endpoints `bookings/{id}/events`, `bookings/{id}/live`, `bookings/{id}/no-show`, `pumps/{id}/day`, `bills`, `bills/{id}`. `billing/services.py`: `bill_params`, `auto_accept_bill`, `send_bill_reminder`. SMS templates for turn_next, turn_shifted, turn_no_show, bill_issued, bill_reminder, overrun_alert (bn + en).
+- Jobs 1–6 of 6.8 in `core/jobs.py`; `python manage.py run_jobs [--loop 60]` prints one line per job; `dev/run-jobs` runs the same list.
+- Frontend: `lib/billing.ts` (port of the engine) + `test/billing.test.ts` over `shared/billing_cases.json`; `components/TurnTimer.tsx` (ticks every second between polls), `EventLog.tsx`, `BillCard.tsx`; `pages/owner/Today.tsx` (day sheet, Start / No-show / Open turn, running banner, polls 5 s), `pages/owner/TurnControl.tsx` (big timer, Start, Pause with reason sheet + note, Resume, Stop with minutes × rate = amount dialog, expected end, make-up, overrun warning, event log, bill after stop); farmer `BookingDetail.tsx` live section (queue position / "you are next", timer, pause banner with reason, expected end, estimate, overrun, events, bill). `api/uuid.ts` (client_uuid with fallback for non-secure http).
+- 378 backend tests (21 new), 18 frontend tests (17 new).
+
+**Assumptions / deviations**
+- **Files outside the Phase 6 list:** `backend/config/urls.py` (one `include` for billing URLs) and `backend/apps/applink/tests/test_dev.py` (its Phase 2 assertion `run-jobs == {}` is now the six job counts). The `pumps/{id}/day` route is registered in `bookings/urls.py` so `pumps/urls.py` stays unchanged.
+- `Live.status` = engine status (`not_started|running|paused|stopped`); the booking status comes from the booking.
+- `queue_position` is 0 when this booking is running/paused itself.
+- `turn_next` on stop uses `max(next.slot_start, now)` as the start time in the SMS. `turn_shifted` on pause uses the expected end at that moment (no shift yet for a fresh pause); a resume or stop then reports the real shift.
+- Overrun alert minutes = minutes past `expected_end` (the SMS says "running N min past its time").
+- `Bill.is_paid` is `false` for now (ledger in Phase 7); BillCard links to `/o/bills/:id` and `/f/bills/:id` (pages in Phase 7).
+- A completed booking row in Today links to TurnControl, which shows the bill.
+
+**How to verify**
+- `pytest -q` → 378 passed; `npm run build`; `npm test -- --run` → 18 passed. `python manage.py run_jobs` prints 6 lines.
+- Owner: confirm a booking for **today** (slot starting within 30 min, or use a slot already started), open আজ → চালু করুন → বিরতি (বিদ্যুৎ নেই) → আবার চালু → বন্ধ করুন. Farmer's booking page updates within 5 s (timer, pause banner, then bill). `/dev/sms` shows `bill_issued` with the bill code.
+- `/dev/sms` → "Run jobs now" shows the six job counts.

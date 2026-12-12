@@ -68,4 +68,6 @@ def test_dev_subscription_notify_not_owner(client, farmer):
 
 def test_dev_run_jobs(client):
     res = client.post("/api/dev/run-jobs/")
-    assert res.status_code == 200 and res.json() == {}
+    assert res.status_code == 200
+    assert res.json() == {"send_next_turn_alerts": 0, "enforce_pause_limit": 0, "send_overrun_alerts": 0,
+                          "bill_reminders": 0, "auto_accept_bills": 0, "retry_failed_sms": 0}
