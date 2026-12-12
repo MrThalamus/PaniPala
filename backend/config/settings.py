@@ -88,12 +88,20 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # --- Database -------------------------------------------------------------
+_DATABASE_URL = env("DATABASE_URL", "sqlite:///db.sqlite3")
+_POSTGRES = _DATABASE_URL.startswith(("postgres://", "postgresql://"))
 DATABASES = {
     "default": dj_database_url.parse(
-        env("DATABASE_URL", "sqlite:///db.sqlite3"),
-        conn_max_age=0,
+        _DATABASE_URL,
+        # Production (Neon): keep connections 60 s and require TLS.
+        conn_max_age=0 if DEBUG else 60,
+        conn_health_checks=not DEBUG,
+        ssl_require=_POSTGRES and not DEBUG,
     )
 }
+if _POSTGRES:
+    # Neon's pooled endpoint is PgBouncer in transaction mode: no server-side cursors.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
 # Relative sqlite paths are resolved against backend/.
 if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
     name = str(DATABASES["default"]["NAME"])
@@ -116,6 +124,12 @@ USE_TZ = True
 # --- Static -------------------------------------------------------------------
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # Production: hashed + compressed files served by WhiteNoise (needs `collectstatic`).
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+                    else "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -165,3 +179,33 @@ SUBSCRIPTION_REQUIRED = env_bool("SUBSCRIPTION_REQUIRED", True)
 OWNER_PLAN_PRICE_TAKA = env_int("OWNER_PLAN_PRICE_TAKA", 50)
 DEV_TOOLS_ENABLED = env_bool("DEV_TOOLS_ENABLED", False)
 DEMO_ADMIN_PASSWORD = env("DEMO_ADMIN_PASSWORD", "change-me")
+
+# --- Production hardening (DJANGO_DEBUG=0) ----------------------------------------
+if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    if SECRET_KEY in ("", "change-me"):
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a long random value when DJANGO_DEBUG=0.")
+    # TLS ends at Nginx, which sets X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^api/health/$"]  # plain-HTTP health checks from the server itself
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Short HSTS; no subdomains/preload (the API may live on a shared cloud domain).
+    SECURE_HSTS_SECONDS = 3600
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "same-origin"
+    X_FRAME_OPTIONS = "DENY"
+
+# --- Logging: everything to stdout (journald / docker logs) -------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {"django": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}

@@ -1,0 +1,17 @@
+# /etc/systemd/system/panipala.service — the PaniPala API (Gunicorn behind Nginx).
+# Assumes user `panipala` and the repo cloned to /home/panipala/PaniPala (see docs/deploy.md).
+[Unit]
+Description=PaniPala API (Gunicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=panipala
+Group=panipala
+WorkingDirectory=/home/panipala/PaniPala/backend
+ExecStart=/home/panipala/PaniPala/backend/.venv/bin/gunicorn -c gunicorn.conf.py --bind 127.0.0.1:8000 config.wsgi
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

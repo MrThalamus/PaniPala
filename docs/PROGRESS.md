@@ -357,3 +357,51 @@
 - A fresh copy of the repo (only the files git sees) followed the README: venv + pip + migrate + seed_demo + `npm ci` + build in **108 s**.
 - Follow `docs/demo-script.md` with the three windows. Karim's ledger ends at ৳০ after the bKash payment.
 - `pytest -q` → 529 passed. `npm run build` and `npm test -- --run` → 29 passed.
+## Phase 14 — Deploy: Azure VM + Neon + Vercel (13 Dec 2026)
+
+**Done**
+- **Production settings** (`backend/config/settings.py`, only when `DJANGO_DEBUG=0`):
+  - The server refuses to start with the default `change-me` secret key.
+  - HTTPS: `SECURE_PROXY_SSL_HEADER`, an SSL redirect (except `/api/health/`), secure cookies, and HSTS for 1 hour without subdomains or preload.
+  - Headers: nosniff, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
+  - Static files: WhiteNoise `CompressedManifestStaticFilesStorage`.
+  - Postgres: `conn_max_age=60`, health checks, `ssl_require`, and server-side cursors disabled (Neon's pooler is PgBouncer).
+  - Logging to stdout in all modes.
+  - Development behaviour (`DJANGO_DEBUG=1`) is unchanged.
+- **Gunicorn and containers:**
+  - `backend/gunicorn.conf.py`: bind `0.0.0.0:8000`, workers `min(2*CPU+1, 4)`, timeout 30, logs to stdout.
+  - `backend/Procfile`: `web` (Gunicorn) and `worker` (`run_jobs --loop 60`).
+  - `backend/Dockerfile`: `python:3.12-slim`, collectstatic at build time, a non-root user, `CMD gunicorn`. Plus `backend/.dockerignore`, which keeps `.env`, the database and `.venv` out of the image.
+- **Server configs in `deploy/`:**
+  - `nginx/panipala.conf`: reverse proxy, `client_max_body_size 1m`, `X-Forwarded-Proto`. It **overwrites** `X-Forwarded-For` with the real client IP rather than appending to it, so clients can't fake the IP the app uses for webhook allow-listing and OTP rate limits.
+  - `systemd/panipala.service`: Gunicorn on 127.0.0.1:8000.
+  - `systemd/panipala-jobs.service`: the jobs loop.
+- **Frontend:** `frontend/vercel.json`, with the SPA rewrite to `/index.html` and no caching for `sw.js` and the manifest.
+- **`docs/deploy.md`:**
+  - Neon (Singapore, pooled string), Vercel (root `frontend`, `VITE_*` variables).
+  - The Azure VM: how it was built, cloning (public repo or read-only deploy key), venv, the production `.env`, migrate / collectstatic / `check --deploy` / seed, systemd, Nginx plus certbot.
+  - Updating after a commit, logs, the Applink callback URLs and IP, a 10-step smoke test, troubleshooting, and other hosts (Docker, Procfile, DigitalOcean).
+- **Server prepared with Alice** (not in git):
+  - Azure for Students VM, Ubuntu 24.04, Malaysia West, user `panipala`.
+  - Static Standard IP `74.156.17.58`, verified as its **outbound** IP with `api.ipify.org`.
+  - DNS name `panipala-api.malaysiawest.cloudapp.azure.com`.
+  - Python 3.12.3, nginx, certbot, ufw (22, 80, 443) and 2 GB swap.
+
+**Assumptions / deviations**
+- **Azure VM instead of the spec's DigitalOcean droplet.** Alice has Azure for Students credit. The spec allows other hosts with a fixed outbound IP, and DigitalOcean is kept as an alternative in `docs/deploy.md`.
+- **Region:** the student policy allows only Indonesia Central, Japan East, Malaysia West, Korea Central and UAE North. Southeast Asia and Central India were refused. Malaysia West is the closest of these to Neon's Singapore database.
+- **Binding:** systemd binds Gunicorn to 127.0.0.1 (overriding the spec's `0.0.0.0` in `gunicorn.conf.py`), so only Nginx can reach it.
+- **No new environment variables.** The production values go in the existing keys.
+- **HSTS without subdomains or preload:** `check --deploy` reports `security.W005` and `security.W021`. These are deliberate, because the API lives on the shared `cloudapp.azure.com` domain.
+- **The hosted demo stays in mock mode** (`APPLINK_MODE=mock`, `DEV_TOOLS_ENABLED=1`) until Phase 15: the OTP is `123456` for every number, and `/dev/sms` is public. This is acceptable for seeded demo data only.
+
+**How to verify**
+- `DJANGO_DEBUG=0 DJANGO_SECRET_KEY=<random> python manage.py check --deploy` → no errors; 2 warnings (W005, W021, explained above).
+- Production settings checked with Django's test client (`DJANGO_DEBUG=0`, after `collectstatic`):
+  - `/api/health/` over HTTP → 200.
+  - `/api/me/` over HTTP → 301 to HTTPS; over HTTPS without a token → 401.
+  - Admin CSS served by WhiteNoise with a hashed name → 200.
+  - HSTS `max-age=3600`.
+- `pytest -q` → 529 passed (unchanged).
+- `docker build -t panipala-api backend`: **not completed on the dev PC.** The local Docker engine crashed while pulling `python:3.12-slim`, with about 0.7 GB of RAM free. Alice should run it on her PC after closing other apps. The Azure deploy doesn't use Docker.
+- The live check (frontend ↔ backend over HTTPS, PWA install from the Vercel URL) happens while following `docs/deploy.md` together with Alice.

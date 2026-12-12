@@ -1,0 +1,16 @@
+# /etc/systemd/system/panipala-jobs.service — the scheduled jobs loop (MASTER_PROMPT 6.8), every 60 s.
+[Unit]
+Description=PaniPala scheduled jobs (run_jobs --loop 60)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=panipala
+Group=panipala
+WorkingDirectory=/home/panipala/PaniPala/backend
+ExecStart=/home/panipala/PaniPala/backend/.venv/bin/python manage.py run_jobs --loop 60
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
