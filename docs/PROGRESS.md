@@ -308,3 +308,52 @@
 - Switch to বাংলা, browse every page: Bangla digits, dates, ৳; English only for codes/brands. Resize to 360 px and 1280 px: no sideways scrolling.
 - Keyboard: Tab from the top → "মূল অংশে যান" appears; focus ring is always visible.
 - Any bill → "বিল কীভাবে হয়?" → "সব নিয়ম দেখুন" → R1–R12 page.
+
+## Phase 13 — Seed data, demo script, README, CI (12 Dec 2026)
+
+**Done**
+- `python manage.py seed_demo [--reset] [--force]` (`backend/apps/core/management/commands/seed_demo.py`):
+  - Users: admin `01900000000` (password `DEMO_ADMIN_PASSWORD`), owner Rahim Mia (plan REGISTERED, through the mock subscribe flow), and farmers Karim, Salma Begum, Jamal, Rina and Habib (Robi number).
+  - Pump "রহিম মিয়ার পাম্প": Sherpur, Bogura, electric, ৳100/h, 120 min slots, 06:00–18:00.
+  - Plots: Karim has উত্তর জমি 66 dec (default) and দক্ষিণ জমি 50 dec; Salma has one plot of 33 dec.
+  - Past 10 days:
+    - 12 completed turns, with bills in all six statuses (pending, accepted, auto_accepted, disputed, adjusted, kept). Several turns have power-cut or pump-fault pauses.
+    - Cash and bKash payments, one farmer_claimed bKash payment, one no-show, one removed booking.
+    - Two bills accepted by SMS (`PANI OK`), a `PANI DUE`, and a dues reminder.
+  - Today:
+    - Karim's power-cut turn: 06:02 → 08:07 with 06:47–07:22 paused = 90 min, ৳150, pending.
+    - Karim's confirmed turn on দক্ষিণ জমি in the current or next slot.
+    - Salma's booking request for the next free slot.
+  - Everything is replayed through the real services with a travelling clock (time-machine), so the SMS history, notifications, audit log, bill codes and ledger are what the app itself would produce.
+  - Prints the logins, bill counts, today's booking codes and the dues.
+  - Refuses when `DJANGO_DEBUG=0` and `APPLINK_MODE=live` unless `--force`. Refuses to seed over existing demo data without `--reset`.
+- `docs/demo-script.md`: a 2-minute plan with three windows (owner, farmer in a private window, `/dev/sms`), exact clicks in Bangla, numbers, and SMS commands. Also lists the expected ledger figures, optional extra shots, and how to reset between takes.
+- `README.md` (full): what it is, Applink APIs used and where in the code, a mermaid architecture diagram, setup (Windows and macOS/Linux), demo logins, billing rules, SMS commands, jobs, mock vs live, environment variables, tests/CI, known limitations including the OTP-subscription risk, libraries with licences (read from the installed packages), AI tools used, and AppQuest declaration placeholders.
+- `.github/workflows/ci.yml`: backend on Python 3.12 (`manage.py check`, `makemigrations --check`, `pytest -q`) and frontend on Node 24 (`npm ci`, `npm run build`, `npm test -- --run`).
+- Tests: `apps/core/tests/test_seed_demo.py` (8 tests):
+  - Seed three times (twice with `--reset`), with the ledger totals recomputed from the tables each time.
+  - Bill statuses, payments and the SMS history.
+  - Seeding at 07:00 (power-cut turn on yesterday) and at 17:45 (upcoming turns on tomorrow).
+  - The rerun guard, the live-mode refusal, other users kept on reset, and the admin login.
+  - A full API walk-through of the demo script: OTP login, accept ৳150, confirm Salma, start/pause/resume/stop, `PANI OK` / `PANI DUE`, record a bKash payment → Karim's balance ৳0.
+- Totals: 529 backend tests and 29 frontend tests pass; the build passes.
+
+**Assumptions / deviations**
+- The proposal (Appendix F) is not in the repo. The demo script follows the MASTER_PROMPT product flow and says so.
+- **Plots for Jamal, Rina and Habib:** the spec lists plots only for Karim and Salma, but a booking needs a plot, so Jamal, Rina and Habib get one plot each: পূর্ব জমি 40, খালপাড়ের জমি 33, নদীর ধারের জমি 45.
+- **Season dates:** the season stays 2026-12-01 → 2027-05-31. It is widened only if the demo is seeded on a date where the past 10 days or the next 14 days fall outside it.
+- **Seeding time of day:**
+  - Run before 08:12, Karim's power-cut turn is placed on yesterday, still a pending ৳150 bill.
+  - Run after 17:30, Karim's confirmed turn moves to tomorrow 08:00.
+  - Both cases are printed as notes.
+- **No real SMS during seeding:** the command always uses the mock adapter (`APPLINK_MODE=mock`, `SMS_ENABLED=1`), even with `--force`, so the demo numbers never get a real SMS.
+- **Reset and the audit log:** `--reset` deletes the demo users, their pump, plots, bookings, events, bills, payments, SMS and OTP rows. AuditLog rows are kept because they are append-only; their actor becomes empty. Other users (for example your own superuser) are untouched.
+- **Notifications:** those older than one day are marked read; the last day's stay unread for the demo.
+- **time-machine at run time:** `seed_demo` uses `time-machine`, which was already in `requirements.txt` (one file for app and tests), so production installs have it.
+- **CI Python version:** CI uses Python 3.12, the spec's target. Local development is on 3.13.
+
+**How to verify**
+- `cd backend; python manage.py seed_demo --reset` → prints the logins, the bills (pending 2, accepted 6, auto_accepted 2, disputed 1, adjusted 1, kept 1), today's booking codes and the dues.
+- A fresh copy of the repo (only the files git sees) followed the README: venv + pip + migrate + seed_demo + `npm ci` + build in **108 s**.
+- Follow `docs/demo-script.md` with the three windows. Karim's ledger ends at ৳০ after the bKash payment.
+- `pytest -q` → 529 passed. `npm run build` and `npm test -- --run` → 29 passed.
