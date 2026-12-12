@@ -98,3 +98,12 @@ Rate limits (`core/throttles.py`, DB-based on `OtpRequest`, no Redis): OTP reque
 `signup_token`: `django.core.signing.dumps({"phone": ..., "otp_id": ...}, salt="signup")`, valid 15 min.
 
 Permissions (`core/permissions.py`): `IsFarmer`, `IsOwner`, `IsAdminRole`. Object scoping: farmer sees only own plots/bookings/bills/payments; owner sees only objects of own pumps; 404 (not 403) for objects outside scope.
+
+## Implementation notes (kept in sync by phase)
+
+- All paths are served with a trailing slash (`/api/health/`, `/api/dev/sms/`). The three Applink webhooks also accept the path without the slash, so a POST is never redirected.
+- `GET dev/sms` (Phase 2) returns `{"results": SmsMessage[]}` where
+  `SmsMessage {id, direction, phone, body, status, delivery_status, kind, mode, error, retries, user_name, created_at}`.
+  `?phone=` accepts a full number in any format or a partial digit string.
+- `dev/*` routes always exist but return 404 `not_found` unless `DEV_TOOLS_ENABLED=1` (checked per request).
+- Webhook rejections (bad token, IP not allowed, wrong `applicationId` in live mode) return 403 with the standard error shape; bad JSON returns 400.

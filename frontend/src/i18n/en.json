@@ -26,5 +26,41 @@
     "switch_language": "View in Bangla",
     "not_found": "Page not found",
     "go_home": "Back to home"
+  },
+  "error": {
+    "generic": "Something went wrong. Please try again.",
+    "network_error": "No connection to the internet or the server.",
+    "not_found": "Not found.",
+    "validation_error": "Some information is not valid. Please check.",
+    "invalid_phone": "Enter a valid mobile number (01XXXXXXXXX).",
+    "forbidden": "You are not allowed to do this."
+  },
+  "sms": {
+    "status": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "received": "Received"
+    }
+  },
+  "dev": {
+    "sms_title": "SMS inbox",
+    "sms_subtitle": "Every SMS sent and received in demo/mock mode. Refreshes every 5 seconds.",
+    "filter_phone": "Filter by phone number",
+    "direction_in": "In",
+    "direction_out": "Out",
+    "empty": "No SMS yet.",
+    "simulate_sms": "Simulate incoming SMS",
+    "phone": "Sender phone number",
+    "owner_phone": "Pump owner's phone number",
+    "message": "Message",
+    "send": "Send",
+    "reply": "Reply",
+    "simulate_subscription": "Simulate subscription notify",
+    "status": "Status",
+    "notify_done": "Subscription is now {{status}}",
+    "run_jobs": "Scheduled jobs",
+    "run_jobs_button": "Run jobs now",
+    "no_jobs": "No jobs added yet."
   }
 }

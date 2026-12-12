@@ -55,3 +55,34 @@
 **How to verify**
 - `cd backend && .venv\Scripts\activate && pytest -q` → 176 passed.
 - Fresh DB: delete `db.sqlite3`, `python manage.py migrate`, `python manage.py createsuperuser` (phone `01900000000` + a password), `runserver`, open http://localhost:8000/admin/ and log in with the phone number.
+
+## Phase 2 — Applink module (mock + live adapters, webhooks, dev SMS inbox) (12 Dec 2026)
+
+**Done**
+- `applink/base.py` (interface, `ApplinkError`, `ApplinkUnavailable`, `mask`, `log_call`), `payloads.py` (request bodies of 8.2, shared by both adapters), `mock.py` (8.5), `live.py` (8.6), `client.get_client()`. Every call writes an `ApplinkCallLog` with the password as `***`.
+- Webhooks `POST /api/applink/sms/receive|sms/report|subscription/notify/?token=` with token, IP allow-list (`X-Forwarded-For` first hop) and live-mode `applicationId` checks; every inbound call logged. `sms/receive` stores the message and replies "PaniPala: command received" (handler in Phase 9).
+- `subscriptions.services.apply_notify` (stub: status, frequency, last_notified_at, masked payload, audit). Mock subscribe with `MOCK_SUBSCRIPTION_AUTO_CONFIRM=1` calls it back with `REGISTERED` (inbound call log visible in admin).
+- `notifications.services.send_sms` (+ `deliver` for retries): saves `SmsMessage`; Applink failures → `status=failed`, never raised.
+- Dev endpoints `dev/sms`, `dev/sms/inbound`, `dev/subscription/notify`, `dev/run-jobs` (empty `core/jobs.py` runner).
+- Frontend `/dev/sms` (only when `VITE_DEV_TOOLS=1`): message list (newest first, In/Out badge, phone, name, time, body, status, delivery status, kind), 5 s auto-refresh, phone filter, simulate incoming SMS (shows reply), simulate subscription notify, run jobs. `api/endpoints.ts`, `i18n/format.ts` (`num`, `dateTime`), `error.*` / `sms.*` / `dev.*` keys in bn + en.
+- 242 backend tests (66 new); live adapter tests patch `requests.post` (no network).
+
+**Assumptions / deviations**
+- The adapter's `sms_send` does not write `SmsMessage`; `send_sms` does (one row per SMS, avoids duplicates). Mock `otp_request` does write the "PaniPala OTP: 123456" SMS itself (in live mode Applink sends it).
+- `otp_verify` returns `ok: false` for `E1850/E1851/E1855` (user typed a wrong/expired code) and raises `ApplinkError` for other non-S1000 codes (e.g. `E1603`). Other calls raise on any non-S1000; `sms_send` also accepts `P…` (partial) codes and reports per-number results.
+- Any HTTP status ≥ 400, timeout, connection error or non-JSON body → `ApplinkUnavailable`.
+- `applicationHash` uses the docs example `"abcdefgh"` until Applink gives the real value (`TODO(applink)`).
+- Dev routes are always registered but return 404 unless `DEV_TOOLS_ENABLED=1` (checked per request, so tests and settings changes work without reloading URLs). Same 404 behaviour as the spec.
+- Webhook errors use our error shape (403 forbidden, 400 validation_error/invalid_phone, 500 server_error); no Applink status codes are invented.
+- Delivery reports match `messageId` or `requestId` against both `applink_message_id` and `applink_request_id`; unknown `deliveryStatus` values are stored as `UNKNOWN`.
+- `dev/subscription/notify` returns 404 when the phone is not a pump owner.
+
+**Known gaps / TODO(applink)**
+- `applicationHash` / `applicationMetaData` for a web PWA; Bangla with `encoding "0"`; `tel:` vs `tel:+`; report matching key; pending subscription status values; whether OTP verify returns `REGISTERED`; push vs polling for `/sms/receive`.
+- The `/dev/sms` page UI was build-checked, not viewed in a browser by me.
+
+**How to verify**
+- `pytest -q` → 242 passed. `npm run build`, `npm test -- --run` → 1 passed.
+- Run backend + frontend, open http://localhost:5173/dev/sms. Simulate SMS from `01896229708` with `PANI HELP` → reply "PaniPala: command received"; both messages appear in the list within 5 s.
+- `curl -X POST http://localhost:8000/api/applink/sms/receive/` → 403; with `?token=change-me` (value from `.env`) → `{"statusCode":"S1000",...}`. Django admin → Applink call logs shows the inbound rows, passwords as `***`.
+- Set `DEV_TOOLS_ENABLED=0` in `backend/.env`, restart → `/api/dev/sms/` returns 404.
