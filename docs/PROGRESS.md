@@ -415,3 +415,31 @@
   - `panipala` and `panipala-jobs` are both active.
 - Owner login on the Vercel URL (mock OTP `123456`) works and shows the seeded demo data.
 - Outbound/static IP for Applink: `74.156.17.58`.
+
+## Extra (outside the phase plan) — Landing page and app logo (15 Dec 2026, requested by Alice)
+
+**Done**
+- **Public landing page at `/`** (`pages/Landing.tsx`). Logged-out visitors see it; logged-in users still go straight to their home page (`PublicOnly`). The old `RootRedirect` (`/` → `/login`) is gone.
+  - Sections: hero with an animated field-and-water drawing, 3 key points, how it works (4 steps), Karim example bill (90 min, 35 min power cut at ৳0, ৳150), for farmers / for pump owners (Owner Plan ৳50/month), SMS commands, 4 FAQ items, final call to action, and a footer with "© {year} … All rights reserved."
+  - Every "Get started" button goes to `/login`, because sign-up starts with the phone number and OTP.
+  - All copy comes from the existing rules (R1–R12), the Owner Plan text and `docs/sms-commands.md`. The SMS short code is not shown, because the app doesn't show it anywhere else.
+  - Drawing animation: plain CSS inside the SVG (drop bobs, sun glow pulses, back hills rise and fall, plants sway). It only runs under `prefers-reduced-motion: no-preference`; otherwise the drawing is still.
+  - New `landing.*` keys in `bn.json` and `en.json`, using the app's existing Bangla terms (হিসাব, পেমেন্ট).
+- **App logo (পা mark, supplied by Alice)**:
+  - `public/logo.png` and `components/Logo.tsx`, shown next to the app name on the landing page, auth pages, rules page, top bar and sidebar.
+  - Browser tab: `public/favicon.png` replaces Vite's default `favicon.svg` (deleted).
+  - PWA icons regenerated from the logo: `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`. The maskable and Apple icons fill the corners with the logo green `#0e4b3a`.
+  - `index.html` and `vite.config.ts` (`includeAssets`) point at the new files.
+
+**Assumptions / deviations**
+- Not part of MASTER_PROMPT; Alice asked for it directly. No backend, API or environment changes.
+- The logo source is 192×192, so the 512 px icons are upscaled and a little soft. A 512 px or SVG source would make them sharp.
+- The icons were generated and the screenshots taken with headless Chrome from a scratch folder; nothing was added to `package.json`.
+
+**How to verify**
+- `npm test -- --run` → 29 passed; `npm run build`.
+- Logged out, open `/`: the landing page shows in Bangla and English, with no sideways scrolling at 360 px. On desktop it's about 3.5 screens long.
+- Logged in, open `/`: you go to your role's home page.
+- Turn on reduced motion in the OS: the drawing stops moving.
+- The browser tab and an installed PWA show the পা logo.
+- Not deployed yet: Vercel picks it up on the next push.

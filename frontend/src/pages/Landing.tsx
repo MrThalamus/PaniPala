@@ -40,18 +40,39 @@ const checkIcon = (
 function FieldArt() {
   return (
     <svg viewBox="0 0 240 180" className="h-auto w-full max-w-[220px] rounded-3xl md:max-w-xs" aria-hidden="true">
+      {/* Gentle loops only when the user has not asked for reduced motion; otherwise the scene is still. */}
+      <style>{`
+        .fa-glow, .fa-drop, .fa-shine, .fa-hill, .fa-plant { transform-box: fill-box; }
+        .fa-glow { transform-origin: center; opacity: 0; }
+        .fa-plant { transform-origin: 50% 100%; }
+        @media (prefers-reduced-motion: no-preference) {
+          .fa-glow { animation: fa-glow 4s ease-out infinite; }
+          .fa-drop { animation: fa-bob 3.2s ease-in-out infinite; }
+          .fa-shine { animation: fa-shine 3.2s ease-in-out infinite; }
+          .fa-hill { animation: fa-breathe 6s ease-in-out infinite; }
+          .fa-plant { animation: fa-sway 3s ease-in-out infinite; }
+        }
+        @keyframes fa-glow { 0% { transform: scale(1); opacity: .55 } 100% { transform: scale(1.6); opacity: 0 } }
+        @keyframes fa-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(7px) } }
+        @keyframes fa-shine { 0%, 100% { opacity: 1 } 50% { opacity: .4 } }
+        @keyframes fa-breathe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(2.5px) } }
+        @keyframes fa-sway { 0%, 100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+      `}</style>
+      <circle className="fa-glow" cx="190" cy="40" r="22" fill="#fde68a" />
       <circle cx="190" cy="40" r="22" fill="#fcd34d" />
-      <path d="M0 110 Q60 90 120 105 T240 100 V180 H0Z" fill="#a7f3d0" />
-      <path d="M0 130 Q70 112 130 126 T240 122 V180 H0Z" fill="#6ee7b7" />
+      <path className="fa-hill" d="M0 110 Q60 90 120 105 T240 100 V180 H0Z" fill="#a7f3d0" />
+      <path className="fa-hill" style={{ animationDelay: '-3s' }} d="M0 130 Q70 112 130 126 T240 122 V180 H0Z" fill="#6ee7b7" />
       <path d="M0 152 Q80 136 140 148 T240 146 V180 H0Z" fill="#34d399" />
-      <g stroke="#047857" strokeWidth="3" strokeLinecap="round">
-        <path d="M30 150v-14M30 140l-6-6M30 140l6-6" />
-        <path d="M70 146v-14M70 136l-6-6M70 136l6-6" />
-        <path d="M110 150v-14M110 140l-6-6M110 140l6-6" />
-        <path d="M150 148v-14M150 138l-6-6M150 138l6-6" />
+      <g stroke="#047857" strokeWidth="3" strokeLinecap="round" fill="none">
+        <path className="fa-plant" d="M30 150v-14M30 140l-6-6M30 140l6-6" />
+        <path className="fa-plant" style={{ animationDelay: '-0.8s' }} d="M70 146v-14M70 136l-6-6M70 136l6-6" />
+        <path className="fa-plant" style={{ animationDelay: '-1.6s' }} d="M110 150v-14M110 140l-6-6M110 140l6-6" />
+        <path className="fa-plant" style={{ animationDelay: '-2.3s' }} d="M150 148v-14M150 138l-6-6M150 138l6-6" />
       </g>
-      <path d="M92 28c0 0-24 28-24 44a24 24 0 0 0 48 0c0-16-24-44-24-44Z" fill="#0ea5e9" />
-      <path d="M82 72a10 10 0 0 0 10 10" stroke="#e0f2fe" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <g className="fa-drop">
+        <path d="M92 28c0 0-24 28-24 44a24 24 0 0 0 48 0c0-16-24-44-24-44Z" fill="#0ea5e9" />
+        <path className="fa-shine" d="M82 72a10 10 0 0 0 10 10" stroke="#e0f2fe" strokeWidth="4" strokeLinecap="round" fill="none" />
+      </g>
     </svg>
   )
 }
