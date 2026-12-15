@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { listPumps } from './api/endpoints.ts'
 import Spinner from './components/ui/Spinner.tsx'
+import Landing from './pages/Landing.tsx'
 import Notifications from './pages/Notifications.tsx'
 import Rules from './pages/Rules.tsx'
 import Book from './pages/farmer/Book.tsx'
@@ -20,8 +21,7 @@ import Subscription from './pages/owner/Subscription.tsx'
 import PumpForm from './pages/owner/PumpForm.tsx'
 import Today from './pages/owner/Today.tsx'
 import TurnControl from './pages/owner/TurnControl.tsx'
-import { homeFor, useAuth } from './auth/AuthContext.tsx'
-import RequireRole, { FullPageSpinner, PublicOnly } from './auth/RequireRole.tsx'
+import RequireRole, { PublicOnly } from './auth/RequireRole.tsx'
 import AppShell from './components/layout/AppShell.tsx'
 import NotFound from './pages/NotFound.tsx'
 import Settings from './pages/Settings.tsx'
@@ -48,16 +48,10 @@ function OwnerHomeGate() {
   return <OwnerHome />
 }
 
-function RootRedirect() {
-  const { user, ready } = useAuth()
-  if (!ready) return <FullPageSpinner />
-  return <Navigate to={user ? homeFor(user.role) : '/login'} replace />
-}
-
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<RootRedirect />} />
+      <Route path="/" element={<PublicOnly><Landing /></PublicOnly>} />
       <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
       <Route path="/otp" element={<PublicOnly><Otp /></PublicOnly>} />
       <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />

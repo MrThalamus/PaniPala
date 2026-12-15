@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import LanguageToggle from '../../components/LanguageToggle.tsx'
+import Logo from '../../components/Logo.tsx'
 
 export const inputCls =
   'min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-lg focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 aria-[invalid=true]:border-red-500'
@@ -23,7 +24,7 @@ export default function AuthLayout({ title, subtitle, children }: { title: strin
   return (
     <div className="flex min-h-dvh flex-col bg-gradient-to-b from-emerald-50 to-slate-50">
       <header className="flex h-14 items-center justify-between px-4">
-        <span className="text-lg font-bold text-emerald-700">{t('app.name')}</span>
+        <span className="flex items-center gap-2 text-lg font-bold text-emerald-700"><Logo />{t('app.name')}</span>
         <LanguageToggle />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-10 sm:items-center sm:pt-0">

@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+      includeAssets: ['favicon.png', 'logo.png', 'icons/apple-touch-icon.png'],
       manifest: {
         name: 'PaniPala',
         short_name: 'PaniPala',

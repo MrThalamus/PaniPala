@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import LanguageToggle from '../components/LanguageToggle.tsx'
+import Logo from '../components/Logo.tsx'
 import { digits } from '../i18n/format.ts'
 
 const RULES = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11', 'r12'] as const
@@ -14,7 +15,7 @@ export default function Rules() {
       <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/95 px-4 backdrop-blur">
         <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
                 className="inline-flex min-h-11 items-center font-semibold text-emerald-700">← {t('rules.back')}</button>
-        <span className="min-w-0 flex-1 truncate text-center font-bold text-emerald-700">{t('app.name')}</span>
+        <span className="flex min-w-0 flex-1 items-center justify-center gap-2 font-bold text-emerald-700"><Logo className="h-7 w-7" /><span className="truncate">{t('app.name')}</span></span>
         <LanguageToggle />
       </header>
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-6">
