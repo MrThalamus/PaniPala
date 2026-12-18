@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { listBills } from '../api/endpoints.ts'
 import { errorMessage } from '../api/errors.ts'
-import { date as fmtDate, num, taka } from '../i18n/format.ts'
+import { date as fmtDate } from '../i18n/format.ts'
+import { useBillSummary } from '../lib/area.ts'
 import { BillStatusBadge } from './BillCard.tsx'
 import EmptyState from './ui/EmptyState.tsx'
 import SkeletonList from './ui/Skeleton.tsx'
@@ -22,6 +23,7 @@ export default function BillList({ tabs, base, showFarmer }: { tabs: BillTab[]; 
   const current = tabs.find((x) => x.key === tab) ?? tabs[0]
   const bills = useQuery({ queryKey: ['bills', 'list', current.status ?? 'all'], queryFn: () => listBills({ status: current.status }) })
   const list = bills.data?.results ?? []
+  const summary = useBillSummary()
   return (
     <div className="space-y-4">
       <div role="tablist" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
@@ -46,7 +48,7 @@ export default function BillList({ tabs, base, showFarmer }: { tabs: BillTab[]; 
               </div>
               <p className="mt-1 text-slate-700">
                 {showFarmer && <span className="font-medium">{b.farmer.name} · </span>}
-                {t('bill.formula', { minutes: num(b.billed_minutes, lang), rate: taka(b.rate, lang), amount: taka(b.amount_taka, lang) })}
+                {summary(b)}
               </p>
               <p className="text-sm text-slate-500">{b.pump.name}{b.is_paid ? ` · ✓ ${t('bill.paid')}` : ''}</p>
             </Link>

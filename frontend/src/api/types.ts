@@ -46,6 +46,8 @@ export type OtpVerifyResponse =
 
 export type PowerSource = 'electric' | 'diesel'
 export type SlotMinutes = 60 | 90 | 120 | 180
+/** docs/BIGHA_MODE.md R13: per pump; each booking copies it at confirm. */
+export type BillingMode = 'hourly' | 'per_bigha'
 
 export interface Pump {
   id: number
@@ -64,9 +66,13 @@ export interface Pump {
   slot_count: number
   owner: UserMini
   plan_active: boolean
+  billing_mode: BillingMode
+  bigha_rate: number | null // taka per bigha per season
+  installments: 1 | 2 | 3
+  billing_mode_locked: boolean // R13: active season agreement or a confirmed/running/paused booking
 }
 
-export type PumpInput = Omit<Pump, 'id' | 'slot_count' | 'owner' | 'plan_active'>
+export type PumpInput = Omit<Pump, 'id' | 'slot_count' | 'owner' | 'plan_active' | 'billing_mode_locked'>
 
 export interface Plot {
   id: number
@@ -121,6 +127,20 @@ export interface Booking {
   ended_at: string | null
   bill_id: number | null
   created_at: string
+  billing_mode: BillingMode
+  agreement_id: number | null
+  run_seconds: number | null // run record, set on stop in both modes
+  paused_seconds: number | null
+  season_preview: SeasonPreview | null
+}
+
+/** Requested/confirmed bookings at per-bigha pumps: the season charge for the plot. */
+export interface SeasonPreview {
+  area_decimal: number
+  bigha_rate: number | null
+  total_taka: number | null
+  installments: number
+  has_agreement: boolean
 }
 
 export type TurnEventType = 'start' | 'pause' | 'resume' | 'stop'
@@ -155,7 +175,8 @@ export interface Live {
   queue_position: number
   events: TurnEvent[]
   locked_rate: number | null
-  estimated_amount_taka: number
+  estimated_amount_taka: number | null // null in per-bigha mode (no per-turn bill)
+  billing_mode: BillingMode
   duplicate?: boolean
 }
 
@@ -174,16 +195,17 @@ export interface PumpDay {
 }
 
 export type BillStatus = 'pending' | 'accepted' | 'auto_accepted' | 'disputed' | 'adjusted' | 'kept'
+export type BillKind = 'turn' | 'season'
 
 export interface Bill {
   id: number
   code: string
-  booking_id: number
-  booking_code: string
+  booking_id: number | null // null for season bills
+  booking_code: string | null
   pump: { id: number; name: string }
   farmer: UserMini
-  date: string
-  slot_no: number
+  date: string // the turn's date; a season bill's issue date
+  slot_no: number | null
   run_seconds: number
   paused_seconds: number
   billed_minutes: number
@@ -201,6 +223,53 @@ export interface Bill {
   is_paid: boolean
   auto_accept_at: string | null
   events: TurnEvent[]
+  kind: BillKind
+  agreement_id: number | null
+  installment_no: number | null
+  installment_count: number | null
+  area_decimal: number | null // area this season bill is for
+  claimed_area_decimal: number | null // R17
+  due_date: string | null
+  season_total_taka: number | null
+}
+
+export type AgreementStatus = 'active' | 'closed'
+
+/** docs/BIGHA_MODE.md section 5 `Agreement`. */
+export interface Agreement {
+  id: number
+  pump: { id: number; name: string }
+  farmer: UserMini
+  plot: { id: number; name: string }
+  season_start: string
+  season_end: string
+  area_decimal: number
+  original_area_decimal: number
+  bigha_rate: number
+  installments: number
+  total_taka: number
+  original_total_taka: number
+  billed_taka: number
+  paid_taka: number
+  status: AgreementStatus
+  created_at: string
+  turns_count: number
+  run_seconds_total: number
+  hours_per_bigha: number
+}
+
+export interface AgreementTurn {
+  booking_id: number
+  code: string
+  date: string
+  slot_no: number
+  run_seconds: number | null
+  paused_seconds: number | null
+}
+
+export interface AgreementDetail extends Agreement {
+  bills: Bill[] // the installments
+  turns: AgreementTurn[]
 }
 
 export type PaymentMethod = 'cash' | 'bkash'
@@ -253,6 +322,9 @@ export interface LedgerEntry {
   is_paid?: boolean
   billed_minutes?: number
   method?: PaymentMethod
+  kind?: BillKind
+  installment_no?: number | null
+  installment_count?: number | null
 }
 
 export interface LedgerResponse {

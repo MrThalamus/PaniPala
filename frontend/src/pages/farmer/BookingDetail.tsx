@@ -8,6 +8,7 @@ import type { BookingDetail as BookingDetailType } from '../../api/types.ts'
 import BillCard from '../../components/BillCard.tsx'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import EventLog from '../../components/EventLog.tsx'
+import RunRecord from '../../components/RunRecord.tsx'
 import TurnTimer, { useTicking } from '../../components/TurnTimer.tsx'
 import { amountFor } from '../../lib/billing.ts'
 import Button from '../../components/ui/Button.tsx'
@@ -15,6 +16,7 @@ import Card from '../../components/ui/Card.tsx'
 import Modal from '../../components/ui/Modal.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
 import { date as fmtDate, digits, duration, num, taka, timeOf } from '../../i18n/format.ts'
+import { useAreaText } from '../../lib/area.ts'
 
 const CANCEL_BEFORE_MS = 2 * 60 * 60 * 1000
 const POLL_MS = Number(import.meta.env.VITE_POLL_MS ?? 5000)
@@ -67,10 +69,17 @@ function LiveSection({ booking }: { booking: BookingDetailType }) {
               <dt className="text-slate-500">{t('live.expected_end')}</dt>
               <dd className="font-semibold">{timeOf(l.expected_end, lang)}</dd>
             </div>
-            <div className="rounded-lg bg-slate-50 p-2">
-              <dt className="text-slate-500">{t('live.estimate')}</dt>
-              <dd className="font-semibold">{taka(amountFor(Math.floor(ticking.run / 60), l.locked_rate ?? 0), lang)}</dd>
-            </div>
+            {booking.billing_mode === 'per_bigha' ? (
+              <div className="rounded-lg bg-emerald-50 p-2">
+                <dt className="text-slate-500">{t('billing.mode.per_bigha')}</dt>
+                <dd className="font-semibold text-emerald-800">{t('season.plan_label')}</dd>
+              </div>
+            ) : (
+              <div className="rounded-lg bg-slate-50 p-2">
+                <dt className="text-slate-500">{t('live.estimate')}</dt>
+                <dd className="font-semibold">{taka(amountFor(Math.floor(ticking.run / 60), l.locked_rate ?? 0), lang)}</dd>
+              </div>
+            )}
           </dl>
           {ticking.overrun > 0 && (
             <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-center text-amber-900">
@@ -80,6 +89,9 @@ function LiveSection({ booking }: { booking: BookingDetailType }) {
         </Card>
       )}
       {bill.data && <BillCard bill={bill.data} href={`/f/bills/${bill.data.id}`} />}
+      {booking.status === 'completed' && booking.billing_mode === 'per_bigha' && (
+        <RunRecord runSeconds={booking.run_seconds} pausedSeconds={booking.paused_seconds} seasonHref="/f/season" />
+      )}
       {l.events.length > 0 && (
         <Card title={t('live.events')}>
           <EventLog events={l.events} />
@@ -93,6 +105,7 @@ export default function BookingDetail() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const id = Number(useParams().id)
+  const areaText = useAreaText()
   const location = useLocation()
   const qc = useQueryClient()
   const [asking, setAsking] = useState(false)
@@ -139,8 +152,19 @@ export default function BookingDetail() {
           <dt className="text-slate-500">{t('booking.slot')}</dt><dd>{digits(String(b.slot_no), lang)}</dd>
           <dt className="text-slate-500">{t('booking.code_label')}</dt><dd className="font-mono">{b.code}</dd>
           <dt className="text-slate-500">{t('booking.rate')}</dt>
-          <dd>{b.locked_rate ? t('booking.rate_locked', { rate: taka(b.locked_rate, lang) }) : t('booking.rate_pending')}</dd>
+          <dd>{b.billing_mode === 'per_bigha' ? t('billing.mode.per_bigha')
+            : b.locked_rate ? t('booking.rate_locked', { rate: taka(b.locked_rate, lang) }) : t('booking.rate_pending')}</dd>
         </dl>
+        {b.season_preview && b.season_preview.total_taka !== null && b.season_preview.bigha_rate && (
+          <p className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-900">
+            {b.season_preview.has_agreement
+              ? t('season.preview_existing', { total: taka(b.season_preview.total_taka, lang) })
+              : t('season.preview_new', {
+                area: areaText(b.season_preview.area_decimal), rate: taka(b.season_preview.bigha_rate, lang),
+                total: taka(b.season_preview.total_taka, lang), n: num(b.season_preview.installments, lang),
+              })}
+          </p>
+        )}
         {b.status === 'requested' && <p className="mt-4 text-slate-600">{t('booking.waiting_owner')}</p>}
         {b.status === 'removed' && b.removal_reason && (
           <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-red-900">{t('booking.removed_reason', { reason: b.removal_reason })}</p>

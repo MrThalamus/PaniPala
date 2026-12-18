@@ -12,6 +12,7 @@ import Input from '../../components/ui/Input.tsx'
 import Segmented from '../../components/ui/Segmented.tsx'
 import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { digits, num } from '../../i18n/format.ts'
+import { useRateLabel } from '../../lib/area.ts'
 
 const BIGHA = 33 // 1 bigha = 33 decimal
 
@@ -50,6 +51,7 @@ function PumpPicker({ value, onChange, error }: { value: PumpChoice | null; onCh
   const [q, setQ] = useState('')
   const query = useDebounced(q.trim())
   const pumps = useQuery({ queryKey: ['pumps', 'search', query], queryFn: () => listPumps(query || undefined) })
+  const rateLabel = useRateLabel()
 
   if (value) {
     return (
@@ -74,7 +76,7 @@ function PumpPicker({ value, onChange, error }: { value: PumpChoice | null; onCh
             <button type="button" onClick={() => onChange({ id: p.id, name: p.name })}
                     className="flex min-h-12 w-full flex-col items-start justify-center px-3 py-1.5 text-left hover:bg-slate-50">
               <span className="font-medium">{p.name}</span>
-              <span className="text-sm text-slate-500">{p.village}, {p.upazila} · {p.owner.name}</span>
+              <span className="text-sm text-slate-500">{p.village}, {p.upazila} · {p.owner.name} · {rateLabel(p)}</span>
             </button>
           </li>
         ))}

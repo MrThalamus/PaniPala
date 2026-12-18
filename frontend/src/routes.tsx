@@ -5,6 +5,7 @@ import Spinner from './components/ui/Spinner.tsx'
 import Landing from './pages/Landing.tsx'
 import Notifications from './pages/Notifications.tsx'
 import Rules from './pages/Rules.tsx'
+import Season from './pages/Season.tsx'
 import Book from './pages/farmer/Book.tsx'
 import BookingDetail from './pages/farmer/BookingDetail.tsx'
 import Bookings from './pages/farmer/Bookings.tsx'
@@ -69,6 +70,7 @@ export default function AppRoutes() {
           <Route path="bills" element={<FarmerBills />} />
           <Route path="bills/:id" element={<FarmerBillDetail />} />
           <Route path="ledger" element={<FarmerLedger />} />
+          <Route path="season" element={<Season role="farmer" />} />
         </Route>
         <Route path="/o" element={<RequireRole roles={['owner']} />}>
           <Route index element={<OwnerHomeGate />} />
@@ -82,6 +84,7 @@ export default function AppRoutes() {
           <Route path="dues" element={<Dues />} />
           <Route path="payments" element={<Payments />} />
           <Route path="subscription" element={<Subscription />} />
+          <Route path="season" element={<Season role="owner" />} />
         </Route>
         <Route path="/admin" element={<RequireRole roles={['admin']} />}>
           <Route index element={<AdminDashboard />} />

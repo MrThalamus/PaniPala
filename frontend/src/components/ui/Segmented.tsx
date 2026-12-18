@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react'
 
 /** Two-to-four option toggle (radio-group semantics), large touch targets. */
-export default function Segmented<T extends string | number>({ label, value, options, onChange }: {
+export default function Segmented<T extends string | number>({ label, value, options, onChange, disabled }: {
   label: ReactNode
   value: T
   options: { value: T; label: ReactNode }[]
   onChange: (v: T) => void
+  disabled?: boolean
 }) {
   return (
-    <fieldset>
+    <fieldset disabled={disabled} className={disabled ? 'opacity-60' : undefined}>
       <legend className="mb-1 block text-sm font-medium text-slate-700">{label}</legend>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (

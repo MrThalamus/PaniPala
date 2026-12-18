@@ -89,7 +89,8 @@
     "users": "Users",
     "pumps": "Pumps",
     "sms": "SMS",
-    "audit": "Audit"
+    "audit": "Audit",
+    "season": "Season"
   },
   "common": {
     "loading": "Loading…",
@@ -145,7 +146,11 @@
     "out_of_order": "This event is older than the previous one, so it was not saved.",
     "nothing_due": "This farmer owes nothing.",
     "cannot_deactivate_self": "You cannot deactivate your own account.",
-    "subscription_failed": "Applink did not accept the request. Please try later."
+    "subscription_failed": "Applink did not accept the request. Please try later.",
+    "billing_mode_locked": "The billing mode cannot change while this pump has a season plan or a confirmed or running turn.",
+    "plot_area_missing": "This plot has no size. The farmer must add the plot size first.",
+    "invalid_claim": "The plot size must be at least 1 decimal and smaller than the size in the plan.",
+    "bigha_rate_missing": "Set a rate per bigha for this pump first."
   },
   "sms": {
     "status": {
@@ -275,7 +280,17 @@
     "editing": "Viewing",
     "add_another": "Add another pump",
     "slots_on_day": "Slots on a day",
-    "pick_date": "Date"
+    "pick_date": "Date",
+    "section_billing": "Billing",
+    "bigha_rate": "Rate per bigha (Tk)",
+    "bigha_rate_hint": "Price of one bigha for the whole season, in whole taka.",
+    "installments": "Installments",
+    "bigha_example": "Example: 3 bigha = {{total}}, in {{n}} installment(s) of {{first}}",
+    "mode_hourly_hint": "Farmers pay only for the minutes the pump actually ran.",
+    "mode_bigha_hint": "One fixed price per plot for the season. Every turn is still timed and recorded.",
+    "billing_locked": "The billing mode can change only when this pump has no season plan and no confirmed or running turn.",
+    "new_rate_hint": "A new rate or number of installments applies only to season plans that start after this.",
+    "hourly_rate_unused": "Not used while billing per bigha; it applies if you switch to per hour."
   },
   "slot": {
     "number": "Slot {{n}}",
@@ -376,7 +391,8 @@
     "submit": "Send booking request",
     "after_submit": "You will be told when the owner confirms.",
     "need_plot_title": "Add a plot first",
-    "need_plot_body": "You need at least one plot to book."
+    "need_plot_body": "You need at least one plot to book.",
+    "pump_info_bigha": "Rate {{rate}} per bigha for the season · Owner {{owner}}"
   },
   "bookings": {
     "upcoming": "Upcoming",
@@ -446,7 +462,12 @@
     "payment_recorded": "{{amount}} ({{method}}) received. Balance {{balance}}.",
     "payment_claimed": "{{farmer}} says they paid {{amount}} ({{method}}). Please confirm.",
     "dues_reminder": "You owe {{balance}} at {{pump}}. Please pay.",
-    "plan_status": "Your Owner Plan status: {{status}}"
+    "plan_status": "Your Owner Plan status: {{status}}",
+    "booking_confirmed_season": "Your {{date}} {{start}}–{{end}} turn is confirmed. Season plan {{area}} decimal × {{rate}}/bigha = {{total}}.",
+    "bill_issued_season": "Bill {{code}}: season installment {{k}}/{{n}} = {{amount}} ({{area}} decimal × {{rate}}/bigha = {{total}}). Accept or dispute it.",
+    "bill_disputed_season": "{{farmer}} disputed bill {{code}}: claims {{claimed}} decimal of land.",
+    "bill_resolved_season": "Bill {{code}} is now {{area}} decimal = {{amount}}.",
+    "turn_recorded": "Turn {{booking_code}} done. Water ran {{minutes}} min, paused {{paused}} min. Season plan, no separate bill."
   },
   "reason": {
     "power_cut": "Power cut",
@@ -588,7 +609,21 @@
     "r11": "Payments the owner records are final. A farmer's \"I paid\" note counts only after the owner confirms it.",
     "r11_title": "Payments",
     "r12": "Only people who verified their own number with a code can be booked or billed.",
-    "r12_title": "Consent"
+    "r12_title": "Consent",
+    "bigha_title": "Per bigha (season)",
+    "bigha_intro": "Some pumps charge a fixed price per bigha for the whole season instead of per hour. The owner chooses this for each pump.",
+    "r13_title": "Mode per pump",
+    "r13": "Each pump is either per hour or per bigha. A booking keeps the mode it had when the owner accepted it. The owner cannot switch mode while a season plan or a confirmed or running turn exists.",
+    "r14_title": "Area and rate locked",
+    "r14": "When the owner accepts the first turn of a plot, the plot size and the rate per bigha are fixed for the season. Later turns of that plot add no charge.",
+    "r15_title": "Season amount",
+    "r15": "Season total = plot size × rate per bigha (1 bigha = 33 decimal), in whole taka. It can be split into 1 to 3 installments; the last one takes any remainder.",
+    "r16_title": "Installments are bills",
+    "r16": "Each installment is a normal bill: reminder after 24 hours, auto-accepted after 72 hours, and part of the ledger and dues.",
+    "r17_title": "Dispute the plot size",
+    "r17": "The farmer can dispute an installment by claiming a smaller plot size. The owner accepts the new size (the season total is recomputed) or keeps the bill with a note.",
+    "bigha_example": "Example: 3 bigha × ৳1500 = ৳4500, 2 installments of ৳2250. If the plot is found to be 90 decimal, the season becomes ৳4091.",
+    "bigha_compare": "Hourly billing charges only for water actually run; per bigha is a fixed season price. Both modes keep the same turn record."
   },
   "ledger": {
     "empty": "No records yet.",
@@ -716,5 +751,63 @@
     "bill_accept_queued": "Offline: your acceptance is saved on this phone and sent when back online.",
     "bill_dispute_queued": "Offline: your dispute is saved on this phone and sent when back online.",
     "payment_queued": "Offline: the payment is saved on this phone and recorded when back online."
+  },
+  "billing": {
+    "mode_label": "Billing",
+    "mode": {
+      "hourly": "Per hour",
+      "per_bigha": "Per bigha (season)"
+    },
+    "per_hour": "{{rate}}/hour",
+    "per_bigha": "{{rate}}/bigha · season"
+  },
+  "season": {
+    "title": "Season plans",
+    "intro": "Per-bigha pumps: one season charge per plot. Every turn is still timed, so you can compare water per bigha.",
+    "empty": "No season plans yet.",
+    "all_pumps": "All pumps",
+    "preview_title": "Season charge",
+    "preview_new": "If the owner accepts, the season charge for this plot is {{area}} × {{rate}}/bigha = {{total}} ({{n}} installment(s)). Later turns this season add no charge.",
+    "preview_existing": "This plot is already in the season plan ({{total}}). Turns add no charge.",
+    "preview_no_rate": "The owner has not set a rate per bigha yet.",
+    "inbox_new": "New season plan: {{area}} × {{rate}}/bigha = {{total}}",
+    "inbox_existing": "Already in the season plan",
+    "plan_label": "Season plan · run time is recorded",
+    "run_record": "Run record",
+    "water_ran": "Water ran",
+    "paused": "Paused (not counted)",
+    "installment": "Season installment {{k}}/{{n}}",
+    "formula": "{{area}} × {{rate}}/bigha = {{total}}",
+    "plot": "Plot",
+    "area": "Area",
+    "rate": "Rate per bigha",
+    "total": "Season total",
+    "this_installment": "This installment",
+    "due": "Due",
+    "was": "Was {{area}} = {{total}}",
+    "dispute_body": "This bill is for {{area}}. If your plot is smaller, enter the size you think is right.",
+    "claimed_label": "Your plot size",
+    "claimed_total": "Then the season total is {{total}}",
+    "claimed": "Farmer claims {{area}} — \"{{reason}}\"",
+    "billed_area": "Billed area",
+    "adjust": "Accept {{area}} (season {{total}})",
+    "stop_summary": "Water ran {{minutes}} min. Season plan: no separate bill for this turn.",
+    "turns": "Turns",
+    "water_hours": "Water hours",
+    "hours_per_bigha": "Hours per bigha",
+    "billed": "Billed",
+    "paid": "Paid",
+    "status": {
+      "active": "Active",
+      "closed": "Closed"
+    },
+    "water_log": "Water log",
+    "installments": "Installments",
+    "details": "Details",
+    "hide": "Hide",
+    "turn_row": "{{date}} · slot {{slot}}",
+    "no_turns": "No finished turns yet.",
+    "compare_hint": "Hours per bigha lets you compare water with other plots on the same pump.",
+    "open_plan": "Season plan"
   }
 }

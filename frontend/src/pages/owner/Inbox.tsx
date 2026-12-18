@@ -11,7 +11,8 @@ import EmptyState from '../../components/ui/EmptyState.tsx'
 import Modal from '../../components/ui/Modal.tsx'
 import SkeletonList from '../../components/ui/Skeleton.tsx'
 import { controlCls } from '../../components/ui/Input.tsx'
-import { date as fmtDate, num, phone as fmtPhone, timeOf } from '../../i18n/format.ts'
+import { date as fmtDate, num, phone as fmtPhone, taka, timeOf } from '../../i18n/format.ts'
+import { useAreaText } from '../../lib/area.ts'
 
 const PRESETS = ['pump_repair', 'double_booked', 'other'] as const
 type Preset = (typeof PRESETS)[number]
@@ -25,11 +26,15 @@ function RequestCard({ b, onRemove }: { b: Booking; onRemove: (b: Booking) => vo
     onSuccess: () => qc.invalidateQueries({ queryKey: ['bookings'] }),
   })
   const bigha = Math.round((b.plot.area_decimal / 33) * 100) / 100
+  const areaText = useAreaText()
+  const preview = b.season_preview
+  const perBigha = preview !== null || b.billing_mode === 'per_bigha'
   return (
     <li className={`rounded-xl border bg-white p-4 shadow-sm ${b.is_priority ? 'border-blue-300' : 'border-slate-200'}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-lg font-semibold">{b.farmer.name}</p>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
+          <Badge tone={perBigha ? 'green' : 'slate'}>{t(perBigha ? 'billing.mode.per_bigha' : 'billing.mode.hourly')}</Badge>
           {b.is_priority && <Badge tone="blue">{t('inbox.priority')}</Badge>}
           <BookingStatusBadge status={b.status} />
         </div>
@@ -45,6 +50,16 @@ function RequestCard({ b, onRemove }: { b: Booking; onRemove: (b: Booking) => vo
         <dt className="text-slate-500">{t('booking.pump')}</dt><dd>{b.pump.name}</dd>
         <dt className="text-slate-500">{t('booking.code_label')}</dt><dd className="font-mono">{b.code}</dd>
       </dl>
+      {preview && (
+        <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          {preview.has_agreement
+            ? t('season.inbox_existing')
+            : preview.bigha_rate && preview.total_taka !== null
+              ? t('season.inbox_new', { area: areaText(preview.area_decimal), rate: taka(preview.bigha_rate, lang),
+                                        total: taka(preview.total_taka, lang) })
+              : t('season.preview_no_rate')}
+        </p>
+      )}
       {confirm.isError && <p role="alert" className="mt-2 text-sm text-red-700">{errorMessage(t, confirm.error)}</p>}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         {b.status === 'requested' && (

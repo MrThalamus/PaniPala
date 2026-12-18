@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../../api/client.ts'
-import { createBooking, listPlots, listPumps, pumpSlots } from '../../api/endpoints.ts'
+import { createBooking, listAgreements, listPlots, listPumps, pumpSlots } from '../../api/endpoints.ts'
 import { errorMessage, fieldErrors } from '../../api/errors.ts'
 import type { Plot, Pump } from '../../api/types.ts'
 import SlotGrid from '../../components/SlotGrid.tsx'
@@ -12,7 +12,9 @@ import Card from '../../components/ui/Card.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Select from '../../components/ui/Select.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
-import { addDays, date as fmtDate, dayParts, digits, taka, timeRange, todayDhaka } from '../../i18n/format.ts'
+import { addDays, date as fmtDate, dayParts, digits, num, taka, timeRange, todayDhaka } from '../../i18n/format.ts'
+import { useAreaText, useRateLabel } from '../../lib/area.ts'
+import { seasonTotal } from '../../lib/billing.ts'
 
 const WINDOW_DAYS = 14 // today .. today+14 (MASTER_PROMPT section 5)
 
@@ -58,6 +60,38 @@ function DateStrip({ value, onChange }: { value: string; onChange: (d: string) =
   )
 }
 
+/** Per-bigha pump: what this plot will cost for the season, or that it is already in the season plan. */
+function SeasonCharge({ pump, plot }: { pump: Pump; plot: Plot | null }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  const areaText = useAreaText()
+  const agreements = useQuery({
+    queryKey: ['agreements', 'pump', pump.id],
+    queryFn: () => listAgreements({ pump: pump.id, status: 'active' }),
+  })
+  if (!plot) return null
+  const existing = agreements.data?.results.find((a) => a.plot.id === plot.id && a.season_start === pump.season_start)
+  let text: string
+  if (existing) {
+    text = t('season.preview_existing', { total: taka(existing.total_taka, lang) })
+  } else if (!pump.bigha_rate) {
+    text = t('season.preview_no_rate')
+  } else if (plot.area_decimal < 1) {
+    text = t('error.plot_area_missing')
+  } else {
+    text = t('season.preview_new', {
+      area: areaText(plot.area_decimal), rate: taka(pump.bigha_rate, lang),
+      total: taka(seasonTotal(plot.area_decimal, pump.bigha_rate), lang), n: num(pump.installments, lang),
+    })
+  }
+  return (
+    <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900" aria-live="polite">
+      <p className="text-sm font-semibold">{t('season.preview_title')}</p>
+      <p>{text}</p>
+    </div>
+  )
+}
+
 function pickDefaults(plots: Plot[], pumps: Pump[]) {
   const def = plots.find((p) => p.is_default) ?? plots[0]
   const pumpId = def?.pump_id && pumps.some((p) => p.id === def.pump_id) ? def.pump_id : pumps[0]?.id ?? null
@@ -80,6 +114,7 @@ export default function Book() {
   const plotList = plots.data?.results ?? []
   const pumpList = pumps.data?.results ?? []
   const pump = pumpList.find((p) => p.id === pumpId) ?? null
+  const rateLabel = useRateLabel()
 
   useEffect(() => {
     if (pumpId === null && plots.data && pumps.data) {
@@ -140,13 +175,15 @@ export default function Book() {
         <Select label={t('book.pump')} value={pumpId ?? ''} onChange={(e) => changePump(Number(e.target.value))}>
           {pumpList.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name} — {p.village}{p.plan_active ? '' : ` (${t('book.pump_paused')})`}
+              {p.name} — {p.village} · {rateLabel(p)}{p.plan_active ? '' : ` (${t('book.pump_paused')})`}
             </option>
           ))}
         </Select>
         {pump && (
           <p className="mt-2 text-sm text-slate-600">
-            {t('book.pump_info', { rate: taka(pump.hourly_rate, lang), owner: pump.owner.name })}
+            {pump.billing_mode === 'per_bigha' && pump.bigha_rate
+              ? t('book.pump_info_bigha', { rate: taka(pump.bigha_rate, lang), owner: pump.owner.name })
+              : t('book.pump_info', { rate: taka(pump.hourly_rate, lang), owner: pump.owner.name })}
           </p>
         )}
         {pump && !pump.plan_active && (
@@ -180,6 +217,9 @@ export default function Book() {
             <option key={p.id} value={p.id}>{p.name}{p.is_default ? ` (${t('plot.default')})` : ''}</option>
           ))}
         </Select>
+        {pump?.billing_mode === 'per_bigha' && (
+          <SeasonCharge pump={pump} plot={plotList.find((p) => p.id === plotId) ?? null} />
+        )}
       </Step>
 
       <Card className="border-emerald-200 bg-emerald-50/50">

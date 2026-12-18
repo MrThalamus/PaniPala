@@ -14,7 +14,7 @@ function liveStartedAt0602(): Live {
     current_pause_seconds: 0, makeup_seconds: 0, expected_end: SLOT_END, overrun_seconds: 0, queue_position: 0,
     events: [{ id: 1, type: 'start', reason: '', note: '', effective_time: t('06:02').toISOString(), source: 'app',
                clock_flag: false, actor_name: 'Rahim' }],
-    locked_rate: 100, estimated_amount_taka: 47,
+    locked_rate: 100, estimated_amount_taka: 47, billing_mode: 'hourly',
   }
 }
 

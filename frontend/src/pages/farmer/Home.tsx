@@ -28,7 +28,9 @@ function BillToAnswer({ bill }: { bill: Bill }) {
       <div className="min-w-0">
         <p className="font-semibold">{t('bill.title', { code: bill.code })} · {taka(bill.amount_taka, lang)}</p>
         <p className="text-sm text-slate-600">
-          {fmtDate(bill.date, lang)} · {t('bill.minutes', { n: num(bill.billed_minutes, lang) })}
+          {fmtDate(bill.date, lang)} · {bill.kind === 'season'
+            ? t('season.installment', { k: num(bill.installment_no ?? 1, lang), n: num(bill.installment_count ?? 1, lang) })
+            : t('bill.minutes', { n: num(bill.billed_minutes, lang) })}
           {bill.status === 'kept' && ` · ${t('status.bill.kept')}`}
         </p>
         {accept.isError && <p role="alert" className="text-sm text-red-700">{errorMessage(t, accept.error)}</p>}

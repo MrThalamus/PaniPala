@@ -1,5 +1,7 @@
 import { apiFetch } from './client.ts'
 import type {
+  Agreement,
+  AgreementDetail,
   AdminStats,
   AdminUser,
   AuditEntry,
@@ -130,6 +132,22 @@ export const acceptBill = (id: number) => apiFetch<Bill>(`bills/${id}/accept/`, 
 
 export const disputeBill = (id: number, claimed_minutes: number, reason: string) =>
   apiFetch<Bill>(`bills/${id}/dispute/`, { method: 'POST', body: { claimed_minutes, reason } })
+
+/** R17: a season bill is disputed with the plot size the farmer claims, in decimal. */
+export const disputeSeasonBill = (id: number, claimed_area_decimal: number, reason: string) =>
+  apiFetch<Bill>(`bills/${id}/dispute/`, { method: 'POST', body: { claimed_area_decimal, reason } })
+
+// --- season agreements (per-bigha mode) ---
+export const listAgreements = (q: { pump?: number; farmer?: number; status?: string } = {}) => {
+  const p = new URLSearchParams()
+  if (q.pump) p.set('pump', String(q.pump))
+  if (q.farmer) p.set('farmer', String(q.farmer))
+  if (q.status) p.set('status', q.status)
+  const qs = p.toString()
+  return apiFetch<ListResponse<Agreement>>(`agreements/${qs ? `?${qs}` : ''}`)
+}
+
+export const getAgreement = (id: number) => apiFetch<AgreementDetail>(`agreements/${id}/`)
 
 export const resolveBill = (id: number, action: 'adjust' | 'keep', note: string) =>
   apiFetch<Bill>(`bills/${id}/resolve/`, { method: 'POST', body: { action, note } })

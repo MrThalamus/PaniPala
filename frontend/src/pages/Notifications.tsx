@@ -16,7 +16,7 @@ function displayParams(p: AppNotification['params'], lang: string): Record<strin
   for (const [k, v] of Object.entries(p)) {
     if (v === null || v === undefined) continue
     if (k === 'date' && typeof v === 'string') out[k] = fmtDate(v, lang)
-    else if (k === 'rate' || k === 'amount' || k === 'balance') out[k] = taka(Number(v), lang)
+    else if (k === 'rate' || k === 'amount' || k === 'balance' || k === 'total') out[k] = taka(Number(v), lang)
     else if (k === 'reason' || k === 'pump' || k === 'farmer' || k === 'booking_code' || k === 'code') out[k] = String(v)
     else out[k] = digits(String(v), lang)
   }
@@ -24,6 +24,7 @@ function displayParams(p: AppNotification['params'], lang: string): Record<strin
 }
 
 function linkFor(n: AppNotification, role: string): string | null {
+  if (n.params.mode === 'season' && n.params.bill_id) return `/${role === 'farmer' ? 'f' : 'o'}/bills/${n.params.bill_id}`
   const id = n.params.booking_id
   if (!id) return null
   if (role === 'farmer') return `/f/bookings/${id}`
@@ -61,7 +62,9 @@ export default function Notifications() {
       {list.length === 0 && <EmptyState title={t('notifications.empty')} />}
       <ul className="space-y-2">
         {list.map((n) => {
-          const text = t(`notif.${n.kind}`, { ...displayParams(n.params, i18n.language), defaultValue: t('notifications.unknown') })
+          // Per-bigha season notifications carry mode="season" and use the "<kind>_season" text when there is one.
+          const key = n.params.mode === 'season' && i18n.exists(`notif.${n.kind}_season`) ? `${n.kind}_season` : n.kind
+          const text = t(`notif.${key}`, { ...displayParams(n.params, i18n.language), defaultValue: t('notifications.unknown') })
           const href = user ? linkFor(n, user.role) : null
           const isNew = unreadIds?.has(n.id)
           const body = (

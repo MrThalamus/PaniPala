@@ -40,6 +40,7 @@ export const icons = {
   users: svg('M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8'),
   sms: svg('M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z'),
   audit: svg('M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'),
+  season: svg('M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5zM5 21h14'),
 }
 
 const notifications: NavItem = { to: '/notifications', labelKey: 'nav.notifications', icon: icons.bell }
@@ -56,6 +57,7 @@ const NAV: Record<Role, NavConfig> = {
     more: [
       { to: '/f/plots', labelKey: 'nav.plots', icon: icons.plots },
       { to: '/f/bookings', labelKey: 'nav.bookings', icon: icons.list },
+      { to: '/f/season', labelKey: 'nav.season', icon: icons.season },
       notifications,
       settings,
     ],
@@ -70,6 +72,7 @@ const NAV: Record<Role, NavConfig> = {
     more: [
       { to: '/o/bills', labelKey: 'nav.bills', icon: icons.bills },
       { to: '/o/payments', labelKey: 'nav.payments', icon: icons.payments },
+      { to: '/o/season', labelKey: 'nav.season', icon: icons.season },
       { to: '/o/pumps/new', labelKey: 'nav.pump', icon: icons.pump },
       { to: '/o/subscription', labelKey: 'nav.subscription', icon: icons.subscription },
       notifications,

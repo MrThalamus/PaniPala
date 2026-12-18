@@ -495,3 +495,29 @@ Baseline before any change: backend 537 passed, frontend 29 passed.
 **How to verify**
 - `pytest -q` → 610 passed; `makemigrations --check` clean; `manage.py check` clean.
 - Walkthrough against `runserver` on a seeded scratch DB: owner creates a per-bigha pump (৳1500/bigha, 2 installments); Salma adds a 66-decimal plot and books (preview ৳3000, no agreement yet); owner confirms (agreement 1, installment 1 = ৳1500, due 1 Dec); `PATCH billing_mode` → 409 `billing_mode_locked`; Salma disputes 60 decimal; owner adjusts → total ৳2727, installment ৳1363; ledger shows "season 1/2" at ৳1363; `/dev/sms` shows the Bangla season SMS; `run-jobs` lists both new jobs. Start/Stop was not run against the server (its clock was 23:35, so no slot could start); it is covered by the tests.
+
+### Step 4 — Frontend
+
+**Done**
+- `api/types.ts` mirrors the new API (BillingMode, SeasonPreview, Agreement/AgreementDetail, season Bill fields, Live `billing_mode`, ledger entry labels). `api/endpoints.ts`: `listAgreements`, `getAgreement`, `disputeSeasonBill`.
+- `lib/billing.ts` ports `seasonTotal`, `splitInstallments`, `installmentAmount`, `installmentDueDates`; `test/season.test.ts` runs `shared/season_cases.json`. `lib/area.ts`: `useAreaText`, `useRateLabel`, `useBillSummary`.
+- Owner pump form: Billing card (Per hour / Per bigha), rate per bigha, installments 1/2/3, live "3 bigha = ৳4,500" example; disabled with the reason when `billing_mode_locked`.
+- Pump rate label (`৳100/hour` or `৳1500/bigha · season`) in the Book pump list and the plot pump search. Book page: season-charge card under the plot picker (new plan, already in plan, or no rate yet).
+- Owner Inbox: mode badge; per-bigha requests show the season preview.
+- TurnControl and the farmer's live view: no ৳ estimate in per-bigha mode ("Season plan · run time is recorded"); per-bigha stop dialog says there is no separate bill. Finished per-bigha turns show a Run record card (`components/RunRecord.tsx`).
+- Bills: season bills read "Season installment 1/2 · area × rate/bigha = total" in cards, lists, home and ledger. `components/SeasonBillBreakdown.tsx`: plot, area, rate per bigha, season total, this installment, due date, all installments, R14–R17. Farmer dispute asks "Your plot size" (bigha or decimal) and sends `claimed_area_decimal` (also offline); owner dispute panel shows billed vs claimed area and the new season total.
+- New Season page: `/o/season` (pump filter) and `/f/season`, with total, billed, paid, turns, water hours, hours per bigha, installments and water log. Added to both More menus.
+- "How billing works": per-bigha section with R13–R17, the 3 bigha × ৳1500 example and the hourly-vs-per-bigha line.
+- Notifications: `<kind>_season` texts when `params.mode == "season"`, plus `turn_recorded`; season notifications link to the bill.
+- i18n: `billing.*`, `season.*`, `rules.r13…r17`, `error.billing_mode_locked|plot_area_missing|invalid_claim|bigha_rate_missing`, new `notif.*`, in both `bn.json` and `en.json`.
+- Tests: `season.test.ts` (shared vectors) and `season-ui.test.ts` (server-rendered season bill card; farmer live view without the ৳ estimate in per-bigha mode, with it in hourly mode).
+
+**Assumptions / deviations**
+- No DOM test library is installed, so the component tests render with `react-dom/server` and a pre-filled query cache instead of adding jsdom.
+- The hourly rate field stays on the pump form in per-bigha mode (the backend still requires it); its hint says it is not used while billing per bigha.
+- `Segmented` gained an optional `disabled` prop.
+- `outbox.test.ts` fixture gained `billing_mode: 'hourly'` (Live now always has it).
+
+**How to verify**
+- `npm test -- --run` → 51 passed (29 + 22). `npm run build` OK. `oxlint` → the same 15 warnings as before, no new ones.
+- Headless Chrome on a seeded scratch DB, Bangla and English, 360 px and 1280 px: pump form, owner Season, owner and farmer season bill, owner Inbox, farmer Season, finished per-bigha booking, farmer ledger, rules. No horizontal overflow on any of them.

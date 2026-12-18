@@ -2,18 +2,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
-import { acceptBill, disputeBill, getBill } from '../../api/endpoints.ts'
+import { acceptBill, disputeBill, disputeSeasonBill, getBill } from '../../api/endpoints.ts'
 import { errorMessage, fieldErrors } from '../../api/errors.ts'
 import type { Bill } from '../../api/types.ts'
 import BillBreakdown from '../../components/BillBreakdown.tsx'
 import EventLog from '../../components/EventLog.tsx'
+import SeasonBillBreakdown from '../../components/SeasonBillBreakdown.tsx'
+import Segmented from '../../components/ui/Segmented.tsx'
 import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
 import Input, { controlCls } from '../../components/ui/Input.tsx'
 import Modal from '../../components/ui/Modal.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
 import { dateTime, num, taka } from '../../i18n/format.ts'
-import { amountFor } from '../../lib/billing.ts'
+import { useAreaText } from '../../lib/area.ts'
+import { amountFor, BIGHA_DECIMALS, seasonTotal } from '../../lib/billing.ts'
 import { runOrQueue, type QueuedOr } from '../../offline/outbox.ts'
 
 function hoursLeft(iso: string): number {
@@ -26,7 +29,11 @@ function Actions({ bill }: { bill: Bill }) {
   const qc = useQueryClient()
   const [disputing, setDisputing] = useState(false)
   const [claimed, setClaimed] = useState('')
+  const [unit, setUnit] = useState<'bigha' | 'decimal'>('decimal')
   const [reason, setReason] = useState('')
+  const areaText = useAreaText()
+  const season = bill.kind === 'season'
+  const billedArea = bill.area_decimal ?? 0
   const [queuedAs, setQueuedAs] = useState<'accept' | 'dispute' | null>(null)
   const done = (res: QueuedOr<Bill>, action: 'accept' | 'dispute') => {
     if (res.queued) {
@@ -41,9 +48,14 @@ function Actions({ bill }: { bill: Bill }) {
     mutationFn: () => runOrQueue('bill_accept', { bill_id: bill.id }, () => acceptBill(bill.id)),
     onSuccess: (res) => done(res, 'accept'),
   })
+  // Season bills (R17): the claim is a plot size, entered in bigha or decimal and sent in decimal.
+  const claimedArea = unit === 'bigha' ? Math.round(Number(claimed) * BIGHA_DECIMALS) : Math.round(Number(claimed))
   const dispute = useMutation({
-    mutationFn: () => runOrQueue('bill_dispute', { bill_id: bill.id, claimed_minutes: Number(claimed), reason: reason.trim() },
-      () => disputeBill(bill.id, Number(claimed), reason.trim())),
+    mutationFn: () => season
+      ? runOrQueue('bill_dispute', { bill_id: bill.id, claimed_area_decimal: claimedArea, reason: reason.trim() },
+        () => disputeSeasonBill(bill.id, claimedArea, reason.trim()))
+      : runOrQueue('bill_dispute', { bill_id: bill.id, claimed_minutes: Number(claimed), reason: reason.trim() },
+        () => disputeBill(bill.id, Number(claimed), reason.trim())),
     onSuccess: (res) => {
       done(res, 'dispute')
       setDisputing(false)
@@ -51,7 +63,9 @@ function Actions({ bill }: { bill: Bill }) {
   })
   const errs = fieldErrors(t, dispute.error)
   const claimedNum = Number(claimed)
-  const claimedOk = claimed !== '' && Number.isInteger(claimedNum) && claimedNum >= 0 && claimedNum < bill.billed_minutes
+  const claimedOk = season
+    ? claimed !== '' && Number.isFinite(claimedNum) && claimedArea >= 1 && claimedArea < billedArea
+    : claimed !== '' && Number.isInteger(claimedNum) && claimedNum >= 0 && claimedNum < bill.billed_minutes
 
   if (queuedAs) {
     return (
@@ -91,10 +105,27 @@ function Actions({ bill }: { bill: Bill }) {
                <Button variant="danger" disabled={!claimedOk || !reason.trim() || dispute.isPending}
                        onClick={() => dispute.mutate()}>{t('bill.dispute_send')}</Button>
              </>}>
-        <p className="mb-3 text-slate-600">{t('bill.dispute_body', { minutes: num(bill.billed_minutes, lang) })}</p>
-        <Input label={t('bill.claimed_label')} type="number" inputMode="numeric" min={0} max={bill.billed_minutes - 1}
-               value={claimed} onChange={(e) => setClaimed(e.target.value)} error={errs.claimed_minutes}
-               hint={claimedOk ? t('bill.claimed_amount', { amount: taka(amountFor(claimedNum, bill.rate), lang) }) : undefined} />
+        {season ? (
+          <>
+            <p className="mb-3 text-slate-600">{t('season.dispute_body', { area: areaText(billedArea) })}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Segmented label={t('plot.unit')} value={unit} onChange={(u) => { setUnit(u); setClaimed('') }}
+                         options={[{ value: 'bigha', label: t('plot.bigha') }, { value: 'decimal', label: t('plot.decimal') }]} />
+              <Input label={t('season.claimed_label')} type="number" inputMode="decimal" min={0}
+                     step={unit === 'bigha' ? 0.01 : 1} value={claimed} onChange={(e) => setClaimed(e.target.value)}
+                     error={errs.claimed_area_decimal}
+                     hint={claimedOk ? `${areaText(claimedArea)} · ${t('season.claimed_total', { total: taka(seasonTotal(claimedArea, bill.rate), lang) })}`
+                       : t('plot.bigha_hint')} />
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-slate-600">{t('bill.dispute_body', { minutes: num(bill.billed_minutes, lang) })}</p>
+            <Input label={t('bill.claimed_label')} type="number" inputMode="numeric" min={0} max={bill.billed_minutes - 1}
+                   value={claimed} onChange={(e) => setClaimed(e.target.value)} error={errs.claimed_minutes}
+                   hint={claimedOk ? t('bill.claimed_amount', { amount: taka(amountFor(claimedNum, bill.rate), lang) }) : undefined} />
+          </>
+        )}
         <label className="mt-3 block">
           <span className="mb-1 block text-sm font-medium text-slate-700">{t('bill.reason_label')}</span>
           <textarea className={`${controlCls} min-h-20 py-2`} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -115,9 +146,9 @@ export default function FarmerBillDetail() {
   return (
     <div className="space-y-4">
       <Link to="/f/bills" className="inline-flex min-h-11 items-center text-emerald-700">← {t('nav.bills')}</Link>
-      <BillBreakdown bill={bill.data} />
+      {bill.data.kind === 'season' ? <SeasonBillBreakdown bill={bill.data} billBase="/f/bills" /> : <BillBreakdown bill={bill.data} />}
       <Actions bill={bill.data} />
-      <Card title={t('live.events')}><EventLog events={bill.data.events} /></Card>
+      {bill.data.kind !== 'season' && <Card title={t('live.events')}><EventLog events={bill.data.events} /></Card>}
     </div>
   )
 }

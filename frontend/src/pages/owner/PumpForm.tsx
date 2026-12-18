@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { createPump, getPump, listPumps, pumpSlots, updatePump } from '../../api/endpoints.ts'
 import { errorMessage, fieldErrors } from '../../api/errors.ts'
-import type { PowerSource, Pump, PumpInput, SlotMinutes } from '../../api/types.ts'
+import type { BillingMode, PowerSource, Pump, PumpInput, SlotMinutes } from '../../api/types.ts'
 import SlotGrid from '../../components/SlotGrid.tsx'
 import Badge from '../../components/ui/Badge.tsx'
 import Button from '../../components/ui/Button.tsx'
@@ -14,6 +14,7 @@ import Segmented from '../../components/ui/Segmented.tsx'
 import Select from '../../components/ui/Select.tsx'
 import Spinner from '../../components/ui/Spinner.tsx'
 import { digits, num, taka, timeRange, todayDhaka } from '../../i18n/format.ts'
+import { seasonTotal, splitInstallments } from '../../lib/billing.ts'
 
 interface FormState {
   name: string
@@ -22,6 +23,9 @@ interface FormState {
   district: string
   power_source: PowerSource
   hourly_rate: string
+  billing_mode: BillingMode
+  bigha_rate: string
+  installments: 1 | 2 | 3
   slot_minutes: SlotMinutes
   open_time: string
   close_time: string
@@ -32,12 +36,14 @@ interface FormState {
 
 const EMPTY: FormState = {
   name: '', village: '', upazila: '', district: '', power_source: 'electric', hourly_rate: '',
+  billing_mode: 'hourly', bigha_rate: '', installments: 1,
   slot_minutes: 120, open_time: '06:00', close_time: '18:00', season_start: '', season_end: '', is_active: true,
 }
 
 const fromPump = (p: Pump): FormState => ({
   name: p.name, village: p.village, upazila: p.upazila, district: p.district, power_source: p.power_source,
-  hourly_rate: String(p.hourly_rate), slot_minutes: p.slot_minutes, open_time: p.open_time, close_time: p.close_time,
+  hourly_rate: String(p.hourly_rate), billing_mode: p.billing_mode, bigha_rate: p.bigha_rate ? String(p.bigha_rate) : '',
+  installments: p.installments, slot_minutes: p.slot_minutes, open_time: p.open_time, close_time: p.close_time,
   season_start: p.season_start, season_end: p.season_end, is_active: p.is_active,
 })
 
@@ -48,7 +54,23 @@ const toInput = (f: FormState): PumpInput => ({
   upazila: f.upazila.trim(),
   district: f.district.trim(),
   hourly_rate: Number(f.hourly_rate),
+  bigha_rate: f.bigha_rate ? Number(f.bigha_rate) : null,
 })
+
+/** "3 bigha = ৳4500, 2 installments of ৳2250" for the per-bigha settings. */
+function BighaExample({ rate, installments }: { rate: number; installments: 1 | 2 | 3 }) {
+  const { t, i18n } = useTranslation()
+  const lang = i18n.language
+  if (!Number.isInteger(rate) || rate < 1) return null
+  const total = seasonTotal(99, rate)
+  return (
+    <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+      {t('pump.bigha_example', {
+        total: taka(total, lang), n: num(installments, lang), first: taka(splitInstallments(total, installments)[0], lang),
+      })}
+    </p>
+  )
+}
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number)
@@ -190,11 +212,39 @@ export default function PumpForm() {
             </div>
           </Card>
 
+          <Card title={t('pump.section_billing')}>
+            <Segmented label={t('billing.mode_label')} value={form.billing_mode} onChange={(v) => set('billing_mode', v)}
+                       disabled={existing.data?.billing_mode_locked}
+                       options={[{ value: 'hourly', label: t('billing.mode.hourly') },
+                                 { value: 'per_bigha', label: t('billing.mode.per_bigha') }]} />
+            <p className="mt-2 text-sm text-slate-600">
+              {form.billing_mode === 'per_bigha' ? t('pump.mode_bigha_hint') : t('pump.mode_hourly_hint')}
+            </p>
+            {existing.data?.billing_mode_locked && (
+              <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{t('pump.billing_locked')}</p>
+            )}
+            {errors.billing_mode && <p className="mt-2 text-sm text-red-700">{errors.billing_mode}</p>}
+            {form.billing_mode === 'per_bigha' && (
+              <>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Input label={t('pump.bigha_rate')} type="number" inputMode="numeric" min={1} max={20000} step={1}
+                         value={form.bigha_rate} onChange={(e) => set('bigha_rate', e.target.value)} error={errors.bigha_rate}
+                         hint={isEdit ? t('pump.new_rate_hint') : t('pump.bigha_rate_hint')} />
+                  <Segmented label={t('pump.installments')} value={form.installments} onChange={(v) => set('installments', v)}
+                             options={([1, 2, 3] as const).map((n) => ({ value: n, label: digits(String(n), lang) }))} />
+                </div>
+                {errors.installments && <p className="mt-2 text-sm text-red-700">{errors.installments}</p>}
+                <BighaExample rate={Number(form.bigha_rate)} installments={form.installments} />
+              </>
+            )}
+          </Card>
+
           <Card title={t('pump.section_rate')}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Input label={t('pump.hourly_rate')} type="number" inputMode="numeric" min={1} max={2000} step={1}
                      value={form.hourly_rate} onChange={(e) => set('hourly_rate', e.target.value)} error={errors.hourly_rate}
-                     hint={isEdit ? t('pump.rate_lock_hint') : t('pump.rate_hint')} />
+                     hint={form.billing_mode === 'per_bigha' ? t('pump.hourly_rate_unused')
+                       : isEdit ? t('pump.rate_lock_hint') : t('pump.rate_hint')} />
               <Select label={t('pump.slot_minutes')} value={form.slot_minutes} error={errors.slot_minutes}
                       onChange={(e) => set('slot_minutes', Number(e.target.value) as SlotMinutes)}>
                 {[60, 90, 120, 180].map((m) => (
@@ -239,7 +289,10 @@ export default function PumpForm() {
           <Card title={t('pump.preview_title')}>
             <p className="mb-2 text-slate-700">
               {t('pump.slot_count', { count: preview.length, n: num(preview.length, lang) })}
-              {form.hourly_rate && Number(form.hourly_rate) > 0 && (
+              {form.billing_mode === 'per_bigha' && Number(form.bigha_rate) > 0 && (
+                <> · {t('billing.per_bigha', { rate: taka(Number(form.bigha_rate), lang) })}</>
+              )}
+              {form.billing_mode === 'hourly' && form.hourly_rate && Number(form.hourly_rate) > 0 && (
                 <> · {t('pump.per_hour', { amount: taka(Number(form.hourly_rate), lang) })}</>
               )}
             </p>

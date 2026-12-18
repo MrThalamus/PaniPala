@@ -13,7 +13,7 @@ import Card from '../../components/ui/Card.tsx'
 import EmptyState from '../../components/ui/EmptyState.tsx'
 import Select from '../../components/ui/Select.tsx'
 import SkeletonList from '../../components/ui/Skeleton.tsx'
-import { date as fmtDate, dateTime, taka } from '../../i18n/format.ts'
+import { date as fmtDate, dateTime, num, taka } from '../../i18n/format.ts'
 import type { BillStatus } from '../../api/types.ts'
 
 export function SummaryCard({ row }: { row: LedgerRow }) {
@@ -56,6 +56,11 @@ export function EntryList({ entries, billBase }: { entries: LedgerEntry[]; billB
             <div className="min-w-0">
               <p className="font-medium">
                 {e.type === 'bill' ? t('bill.title', { code: e.code }) : t('ledger.payment', { method: t(`payment.${e.method}`) })}
+                {e.kind === 'season' && (
+                  <span className="ml-1 text-sm font-normal text-emerald-800">
+                    · {t('season.installment', { k: num(e.installment_no ?? 1, lang), n: num(e.installment_count ?? 1, lang) })}
+                  </span>
+                )}
               </p>
               <p className="text-sm text-slate-500">{dateTime(e.date, lang)} · {e.pump.name}</p>
             </div>

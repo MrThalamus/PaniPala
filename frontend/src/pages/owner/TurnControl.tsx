@@ -8,6 +8,7 @@ import type { BookingStatus, Live, PauseReason, TurnEventType } from '../../api/
 import BillCard from '../../components/BillCard.tsx'
 import BookingStatusBadge from '../../components/BookingStatusBadge.tsx'
 import EventLog from '../../components/EventLog.tsx'
+import RunRecord from '../../components/RunRecord.tsx'
 import TurnTimer, { useTicking } from '../../components/TurnTimer.tsx'
 import Button from '../../components/ui/Button.tsx'
 import Card from '../../components/ui/Card.tsx'
@@ -82,6 +83,7 @@ export default function TurnControl() {
   const status: BookingStatus = queuedHere.length > 0 && l.status !== 'not_started' ? localStatus[l.status] : b.status
   const stopMinutes = Math.floor(ticking.run / 60)
   const rate = b.locked_rate ?? 0
+  const perBigha = b.billing_mode === 'per_bigha' // no per-turn bill: hide the ৳ estimate
 
   return (
     <div className="space-y-4">
@@ -104,10 +106,17 @@ export default function TurnControl() {
             <dt className="text-slate-500">{t('live.expected_end')}</dt>
             <dd className="font-semibold">{timeOf(l.expected_end, lang)}</dd>
           </div>
-          <div className="rounded-lg bg-slate-50 p-2">
-            <dt className="text-slate-500">{t('live.estimate')}</dt>
-            <dd className="font-semibold">{taka(amountFor(stopMinutes, rate), lang)}</dd>
-          </div>
+          {perBigha ? (
+            <div className="rounded-lg bg-emerald-50 p-2">
+              <dt className="text-slate-500">{t('billing.mode.per_bigha')}</dt>
+              <dd className="font-semibold text-emerald-800">{t('season.plan_label')}</dd>
+            </div>
+          ) : (
+            <div className="rounded-lg bg-slate-50 p-2">
+              <dt className="text-slate-500">{t('live.estimate')}</dt>
+              <dd className="font-semibold">{taka(amountFor(stopMinutes, rate), lang)}</dd>
+            </div>
+          )}
           {l.makeup_seconds > 0 && (
             <div className="col-span-2 rounded-lg bg-slate-50 p-2">
               <dt className="text-slate-500">{t('live.makeup')}</dt>
@@ -151,6 +160,10 @@ export default function TurnControl() {
       </Card>
 
       {bill.data && <BillCard bill={bill.data} href={`/o/bills/${bill.data.id}`} />}
+      {perBigha && status === 'completed' && (
+        <RunRecord runSeconds={b.run_seconds ?? ticking.run} pausedSeconds={b.paused_seconds ?? l.paused_seconds}
+                   seasonHref="/o/season" />
+      )}
 
       <Card title={t('live.events')}>
         <EventLog events={l.events} />
@@ -183,7 +196,9 @@ export default function TurnControl() {
                <Button variant="danger" disabled={send.isPending} onClick={() => send.mutate({ type: 'stop' })}>{t('turn.stop_yes')}</Button>
              </>}>
         <p className="text-lg">
-          {t('turn.stop_summary', { minutes: num(stopMinutes, lang), rate: taka(rate, lang), amount: taka(amountFor(stopMinutes, rate), lang) })}
+          {perBigha
+            ? t('season.stop_summary', { minutes: num(stopMinutes, lang) })
+            : t('turn.stop_summary', { minutes: num(stopMinutes, lang), rate: taka(rate, lang), amount: taka(amountFor(stopMinutes, rate), lang) })}
         </p>
         <p className="mt-2 text-sm text-slate-600">{t('turn.stop_hint')}</p>
       </Modal>

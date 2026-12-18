@@ -71,7 +71,9 @@ export function applyQueued(live: Live, queued: OutboxItem[], now: Date, slotSta
     overrun_seconds: st.overrun_seconds,
     queue_position: st.status === 'running' || st.status === 'paused' ? 0 : live.queue_position,
     events,
-    estimated_amount_taka: amountFor(Math.floor(st.run_seconds / 60), live.locked_rate ?? 0),
+    estimated_amount_taka: live.billing_mode === 'per_bigha'
+      ? null // per-bigha turns have no per-turn bill
+      : amountFor(Math.floor(st.run_seconds / 60), live.locked_rate ?? 0),
   }
 }
 
