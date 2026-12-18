@@ -5,9 +5,9 @@ from .models import Plot, Pump
 
 @admin.register(Pump)
 class PumpAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "owner", "village", "upazila", "hourly_rate", "slot_minutes",
-                    "open_time", "close_time", "is_active")
-    list_filter = ("is_active", "power_source", "slot_minutes", "district")
+    list_display = ("id", "name", "owner", "village", "upazila", "billing_mode", "hourly_rate", "bigha_rate",
+                    "installments", "slot_minutes", "open_time", "close_time", "is_active")
+    list_filter = ("is_active", "billing_mode", "power_source", "slot_minutes", "district")
     search_fields = ("name", "village", "upazila", "owner__phone", "owner__name")
 
 

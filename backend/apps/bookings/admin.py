@@ -18,11 +18,13 @@ class TurnEventInline(admin.TabularInline):
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ("code", "pump", "farmer", "date", "slot_no", "status", "locked_rate", "source", "is_priority")
-    list_filter = ("status", "source", "is_priority", "date")
+    list_display = ("code", "pump", "farmer", "date", "slot_no", "status", "billing_mode", "locked_rate",
+                    "run_seconds", "source", "is_priority")
+    list_filter = ("status", "billing_mode", "source", "is_priority", "date")
     search_fields = ("code", "farmer__phone", "farmer__name", "pump__name")
     # Status changes go through bookings.state.transition only.
-    readonly_fields = ("status", "locked_rate", "started_at", "ended_at", "auto_stopped", "created_at", "updated_at")
+    readonly_fields = ("status", "locked_rate", "billing_mode", "agreement", "run_seconds", "paused_seconds",
+                       "started_at", "ended_at", "auto_stopped", "created_at", "updated_at")
     inlines = [TurnEventInline]
 
 

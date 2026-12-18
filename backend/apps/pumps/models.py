@@ -15,6 +15,10 @@ class Pump(models.Model):
         ELECTRIC = "electric", "Electric"
         DIESEL = "diesel", "Diesel"
 
+    class BillingMode(models.TextChoices):
+        HOURLY = "hourly", "Per hour"
+        PER_BIGHA = "per_bigha", "Per bigha (season)"
+
     class SlotLength(models.IntegerChoices):
         M60 = 60, "60 min"
         M90 = 90, "90 min"
@@ -30,6 +34,14 @@ class Pump(models.Model):
     district = models.CharField(max_length=60, blank=True)
     power_source = models.CharField(max_length=10, choices=PowerSource.choices)
     hourly_rate = models.PositiveIntegerField(validators=[MinValueValidator(1), MaxValueValidator(2000)])
+    # R13 (docs/BIGHA_MODE.md): hourly bills each turn; per_bigha bills a season agreement per plot.
+    billing_mode = models.CharField(max_length=10, choices=BillingMode.choices, default=BillingMode.HOURLY)
+    bigha_rate = models.PositiveIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(20000)]
+    )  # taka per bigha per season; required in per_bigha mode
+    installments = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(3)]
+    )
     slot_minutes = models.PositiveSmallIntegerField(choices=SlotLength.choices, default=SlotLength.M120)
     open_time = models.TimeField(default=time(6, 0))
     close_time = models.TimeField(default=time(18, 0))
@@ -54,6 +66,8 @@ class Pump(models.Model):
                 errors["close_time"] = "Opening hours must fit at least one slot."
         if self.season_start and self.season_end and self.season_end < self.season_start:
             errors["season_end"] = "season_end must not be before season_start."
+        if self.billing_mode == self.BillingMode.PER_BIGHA and not self.bigha_rate:
+            errors["bigha_rate"] = "bigha_rate is required in per_bigha mode."
         if errors:
             raise ValidationError(errors)
 

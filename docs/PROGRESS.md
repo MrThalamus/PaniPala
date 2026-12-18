@@ -443,3 +443,29 @@
 - Turn on reduced motion in the OS: the drawing stops moving.
 - The browser tab and an installed PWA show the পা logo.
 - Not deployed yet: Vercel picks it up on the next push.
+
+## Add-on — Per-bigha (season) billing mode (`docs/BIGHA_MODE.md`, from 18 Dec 2026, requested by Alice)
+
+Baseline before any change: backend 537 passed, frontend 29 passed.
+
+### Step 2 — Models, migrations, engine
+
+**Done**
+- `billing/engine.py` (still pure): `BIGHA_DECIMALS = 33`, `season_total`, `split_installments`, `installment_amount`, `installment_due_dates` (R15–R17). Bad input raises `ValueError`.
+- `shared/season_cases.json`: every vector from BIGHA_MODE 4.1 (totals, adjust_first, adjust_last, due dates). `shared/billing_cases.json` is unchanged.
+- Models:
+  - `pumps.Pump` + `billing_mode` (`hourly` default | `per_bigha`), `bigha_rate` (null, 1–20000), `installments` (default 1, 1–3).
+  - `bookings.Booking` + `billing_mode` (default `hourly`), `agreement` (FK, null), `run_seconds`, `paused_seconds` (null).
+  - New `billing.SeasonAgreement` with `uniq_agreement_per_plot_season`.
+  - `billing.Bill` + `kind` (`turn` default | `season`), `agreement`, `installment_no`, `installment_count`, `area_decimal`, `claimed_area_decimal`, `due_date`. `booking` is now nullable. Constraints `uniq_season_installment` and `bill_kind_links`.
+- Migrations: `pumps/0002_bigha_mode`, `billing/0002_bigha_mode`, `bookings/0002_bigha_mode`, and the reversible data migration `bookings/0003_backfill_run_record` (copies run/paused seconds from each turn bill to its booking).
+- Django admin: `SeasonAgreement` (read-mostly, filters by status and pump, installments inline, status edits audited); new fields shown on Pump, Booking and Bill admin.
+- Tests: `billing/tests/test_season_engine.py` (test 1), `bookings/tests/test_bigha_migration.py` (test 2).
+
+**Assumptions / deviations**
+- `Booking.billing_mode` repeats the two choices inline instead of importing `Pump.BillingMode`, to keep `bookings.models` free of a pumps import.
+- Admin changes were not audited anywhere before; only the new `SeasonAgreement` admin writes `agreement.admin_update`.
+
+**How to verify**
+- `pytest -q` → 559 passed (537 + 22). `makemigrations --check` → no changes.
+- Seeded DB: `migrate`, `seed_demo`, roll `bookings`/`billing`/`pumps` back to `0001`, `migrate` again → 1 pump, 17 bookings, 13 bills, all hourly/turn, 13/13 completed turns have a run record matching their bill.

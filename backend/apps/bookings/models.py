@@ -34,6 +34,14 @@ class Booking(models.Model):
     slot_end = models.DateTimeField()
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.REQUESTED)
     locked_rate = models.PositiveIntegerField(null=True, blank=True)
+    # R13: the pump's billing mode copied at confirm (like the R3 rate lock).
+    billing_mode = models.CharField(max_length=10, default="hourly",
+                                    choices=[("hourly", "Per hour"), ("per_bigha", "Per bigha (season)")])
+    agreement = models.ForeignKey("billing.SeasonAgreement", null=True, blank=True, on_delete=models.PROTECT,
+                                  related_name="bookings")
+    # Run record, both modes: set on stop by the billing engine.
+    run_seconds = models.PositiveIntegerField(null=True, blank=True)
+    paused_seconds = models.PositiveIntegerField(null=True, blank=True)
     removal_reason = models.CharField(max_length=200, blank=True)
     source = models.CharField(max_length=10, choices=Source.choices, default=Source.APP)
     is_priority = models.BooleanField(default=False)

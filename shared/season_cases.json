@@ -1,0 +1,35 @@
+{
+  "totals": [
+    { "name": "three_bigha", "area_decimal": 99, "bigha_rate": 1500, "installments": 2, "expect": { "total": 4500, "split": [2250, 2250] } },
+    { "name": "two_bigha", "area_decimal": 66, "bigha_rate": 1500, "installments": 1, "expect": { "total": 3000, "split": [3000] } },
+    { "name": "odd_area", "area_decimal": 50, "bigha_rate": 1200, "installments": 3, "expect": { "total": 1818, "split": [606, 606, 606] } },
+    { "name": "remainder_last", "area_decimal": 33, "bigha_rate": 1000, "installments": 3, "expect": { "total": 1000, "split": [333, 333, 334] } },
+    { "name": "half_up_rounds_up", "area_decimal": 1, "bigha_rate": 17, "installments": 1, "expect": { "total": 1, "split": [1] } },
+    { "name": "half_up_rounds_down", "area_decimal": 1, "bigha_rate": 16, "installments": 1, "expect": { "total": 0, "split": [0] } },
+    { "name": "small_plot", "area_decimal": 17, "bigha_rate": 1000, "installments": 1, "expect": { "total": 515, "split": [515] } }
+  ],
+  "adjustments": [
+    {
+      "name": "adjust_first",
+      "note": "99 -> 90 decimal at Tk1500, 2 installments; installment 1 disputed and adjusted before installment 2 exists",
+      "bigha_rate": 1500, "installments": 2, "area_decimal": 99, "claimed_area_decimal": 90,
+      "earlier_amounts": [],
+      "installment_no": 1,
+      "expect": { "new_total": 4091, "amount": 2045, "then": { "installment_no": 2, "earlier_amounts": [2045], "amount": 2046 } }
+    },
+    {
+      "name": "adjust_last",
+      "note": "installment 1 accepted at 2250, installment 2 disputed: 99 -> 90 decimal",
+      "bigha_rate": 1500, "installments": 2, "area_decimal": 99, "claimed_area_decimal": 90,
+      "earlier_amounts": [2250],
+      "installment_no": 2,
+      "expect": { "new_total": 4091, "amount": 1841 }
+    }
+  ],
+  "due_dates": [
+    { "name": "due_dates", "season_start": "2027-01-01", "season_end": "2027-04-30", "installments": 3,
+      "expect": ["2027-01-01", "2027-02-10", "2027-03-22"] },
+    { "name": "one_installment", "season_start": "2027-01-01", "season_end": "2027-04-30", "installments": 1,
+      "expect": ["2027-01-01"] }
+  ]
+}

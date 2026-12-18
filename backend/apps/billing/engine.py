@@ -7,12 +7,13 @@ The frontend port lives in frontend/src/lib/billing.ts; both run shared/billing_
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from apps.core.money import amount_for
 
 __all__ = ["Ev", "BillCalc", "compute_bill", "amount_for", "live_state",
-           "MAX_MAKEUP_SECONDS", "PAUSE_LIMIT_SECONDS"]
+           "MAX_MAKEUP_SECONDS", "PAUSE_LIMIT_SECONDS",
+           "BIGHA_DECIMALS", "season_total", "split_installments", "installment_amount", "installment_due_dates"]
 
 START, PAUSE, RESUME, STOP = "start", "pause", "resume", "stop"
 MAX_MAKEUP_SECONDS = 3600   # R5: make-up time cap
@@ -134,3 +135,52 @@ def live_state(events: list[Ev], now: datetime, slot_start: datetime, slot_end: 
         "overrun_seconds": _secs(now - expected_end) if active else 0,
         "pause_limit_exceeded": current_pause_seconds > PAUSE_LIMIT_SECONDS,
     }
+
+
+# --- per-bigha season billing (docs/BIGHA_MODE.md, R15-R17) --------------------------------------------
+
+BIGHA_DECIMALS = 33  # 1 bigha = 33 decimal (same constant as pumps.Plot.BIGHA_DECIMAL)
+MAX_INSTALLMENTS = 3
+
+
+def _check_n(n: int) -> None:
+    if not isinstance(n, int) or not 1 <= n <= MAX_INSTALLMENTS:
+        raise ValueError(f"installments must be 1..{MAX_INSTALLMENTS}, got {n!r}")
+
+
+def season_total(area_decimal: int, bigha_rate: int) -> int:
+    """R15: area (decimal) x rate (taka per bigha) / 33, integer half-up. 99 dec x 1500 = 4500."""
+    if area_decimal < 1:
+        raise ValueError("area_decimal must be >= 1")
+    if bigha_rate < 1:
+        raise ValueError("bigha_rate must be >= 1")
+    return (area_decimal * bigha_rate + BIGHA_DECIMALS // 2) // BIGHA_DECIMALS
+
+
+def split_installments(total: int, n: int) -> list[int]:
+    """R15: installments 1..n-1 get total // n, the last one gets the rest."""
+    _check_n(n)
+    if total < 0:
+        raise ValueError("total must be >= 0")
+    base = total // n
+    return [base] * (n - 1) + [total - base * (n - 1)]
+
+
+def installment_amount(total: int, n: int, k: int, earlier_amounts: list[int]) -> int:
+    """R17: a non-last installment k is split(total, n)[k-1]; the last one is whatever keeps the season
+    equal to `total` given the current amounts of the earlier installments (never below 0)."""
+    _check_n(n)
+    if not 1 <= k <= n:
+        raise ValueError(f"installment {k} out of range 1..{n}")
+    if k < n:
+        return split_installments(total, n)[k - 1]
+    return max(0, total - sum(earlier_amounts))
+
+
+def installment_due_dates(season_start: date, season_end: date, n: int) -> list[date]:
+    """R16: installment k is due season_start + floor((k-1) * season_days / n) days."""
+    _check_n(n)
+    if season_end < season_start:
+        raise ValueError("season_end must not be before season_start")
+    season_days = (season_end - season_start).days + 1
+    return [season_start + timedelta(days=(k - 1) * season_days // n) for k in range(1, n + 1)]
