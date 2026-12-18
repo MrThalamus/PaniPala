@@ -469,3 +469,29 @@ Baseline before any change: backend 537 passed, frontend 29 passed.
 **How to verify**
 - `pytest -q` → 559 passed (537 + 22). `makemigrations --check` → no changes.
 - Seeded DB: `migrate`, `seed_demo`, roll `bookings`/`billing`/`pumps` back to `0001`, `migrate` again → 1 pump, 17 bookings, 13 bills, all hourly/turn, 13/13 completed turns have a run record matching their bill.
+
+### Step 3 — Services, API, SMS, jobs
+
+**Done**
+- `billing/season.py` (new): `attach_agreement` (R14, called by `bookings.state` on confirm inside its transaction, `select_for_update` on the pump plus the unique constraint for races), `issue_installment` (idempotent), `adjust_season_bill` (R17), `check_area_claim`, `billing_mode_locked` (R13), `issue_due_installments`, `close_finished`, notification params.
+- `bookings/state.py`: confirm copies the pump's mode; per-bigha bookings link to the agreement (`locked_rate` stays null). Stop stores `run_seconds`/`paused_seconds` in both modes and creates a turn Bill only in hourly mode.
+- `bookings/services.py`: per-bigha confirm sends `booking_confirmed` with the season variant (always by SMS when it starts an agreement) and `bill_issued` for installment 1; per-bigha stop sends `turn_recorded` instead of `bill_issued`.
+- `billing/services.py`: `bill_params`, dispute and resolve branch on `bill.kind`. Season dispute takes `claimed_area_decimal` (400 `invalid_claim` outside 1..area−1); adjust updates the agreement and this bill.
+- `pumps`: `PATCH pumps/{id}` takes `billing_mode`, `bigha_rate`, `installments` (409 `billing_mode_locked`); per-bigha needs `bigha_rate` (400 `required`). Pump JSON adds `billing_mode_locked`.
+- API (only added keys): Booking + `billing_mode`, `agreement_id`, `run_seconds`, `paused_seconds`, `season_preview`; Live + `billing_mode` (`estimated_amount_taka` null in per-bigha); Bill + `kind`, `agreement_id`, `installment_no`, `installment_count`, `area_decimal`, `claimed_area_decimal`, `due_date`, `season_total_taka`. New `GET agreements/` (`?pump=&farmer=&status=`) and `GET agreements/{id}/`. Ledger entries + `kind`, `installment_no`, `installment_count`.
+- SMS: templates `booking_confirmed_season`, `bill_issued_season`, `bill_disputed_season`, `bill_resolved_season`, `turn_recorded` (picked when `params.mode == "season"`). `PANI NO <code> <decimals>` on season bills, `PANI STOP` reply `stopped_season`, `err_bad_area`, HELP mentions decimals.
+- Jobs: `issue_season_installments`, `close_finished_agreements` (both idempotent; `run_jobs` prints them). Reminder and auto-accept pick up season bills unchanged.
+- Offline: the existing `bill_dispute` action accepts `claimed_area_decimal` for season bills (no new action type).
+- Tests: `billing/tests/test_season.py` (51 tests, spec tests 3–13).
+
+**Assumptions / deviations**
+- Five existing tests compare exact key lists (Booking, Live, Bill, Pump JSON, run-jobs output). The new keys were added to those lists; no existing value changed.
+- `GET agreements/{id}` returns the installments as `bills` (not `installments`), because `installments` is already the agreement's count field. Agreement JSON also has `paid_taka` (season bills fully covered by FIFO payments) for the season pages.
+- `season_preview` also carries `installments`, for the Book page text.
+- Owner-facing `bill_disputed_season` SMS added: the hourly text says "claims N min", which is wrong for an area claim.
+- R17 "later installments use the new total": a later installment that is already issued and still `pending` is recomputed on adjust (audited as `bill.recompute`), so the season keeps adding up to the agreed total. Agreed, disputed and kept installments never change.
+- A per-bigha pump without `bigha_rate` cannot exist through the API; if one is made in Django admin, confirm returns 409 `bigha_rate_missing`.
+
+**How to verify**
+- `pytest -q` → 610 passed; `makemigrations --check` clean; `manage.py check` clean.
+- Walkthrough against `runserver` on a seeded scratch DB: owner creates a per-bigha pump (৳1500/bigha, 2 installments); Salma adds a 66-decimal plot and books (preview ৳3000, no agreement yet); owner confirms (agreement 1, installment 1 = ৳1500, due 1 Dec); `PATCH billing_mode` → 409 `billing_mode_locked`; Salma disputes 60 decimal; owner adjusts → total ৳2727, installment ৳1363; ledger shows "season 1/2" at ৳1363; `/dev/sms` shows the Bangla season SMS; `run-jobs` lists both new jobs. Start/Stop was not run against the server (its clock was 23:35, so no slot could start); it is covered by the tests.

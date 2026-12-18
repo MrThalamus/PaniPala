@@ -105,6 +105,24 @@ def retry_failed_sms() -> int:
     return count
 
 
+def issue_season_installments() -> int:
+    """7. BIGHA_MODE R16: installment k >= 2 of each active season agreement once its due date has come."""
+    from apps.billing.season import issue_due_installments, season_bill_params
+    from apps.notifications.services import notify
+
+    bills = issue_due_installments(timeutil.localdate(timeutil.now()))
+    for bill in bills:
+        notify(bill.farmer, "bill_issued", season_bill_params(bill), sms=True)
+    return len(bills)
+
+
+def close_finished_agreements() -> int:
+    """8. BIGHA_MODE 3.3: label agreements closed the day after season_end (open bills stay open)."""
+    from apps.billing.season import close_finished
+
+    return close_finished(timeutil.localdate(timeutil.now()))
+
+
 JOBS: list[tuple[str, Callable[[], int]]] = [
     ("send_next_turn_alerts", send_next_turn_alerts),
     ("enforce_pause_limit", enforce_pause_limit),
@@ -112,6 +130,8 @@ JOBS: list[tuple[str, Callable[[], int]]] = [
     ("bill_reminders", bill_reminders),
     ("auto_accept_bills", auto_accept_bills),
     ("retry_failed_sms", retry_failed_sms),
+    ("issue_season_installments", issue_season_installments),
+    ("close_finished_agreements", close_finished_agreements),
 ]
 
 

@@ -86,6 +86,12 @@ def _bill_dispute(user, cu, payload, device_time):
 
     _require_role(user, "farmer")
     bill = get_bill(user, _int(payload, "bill_id"))
+    if bill.kind == "season":  # R17: same action, the claim is a plot area
+        area = _int(payload, "claimed_area_decimal")
+        if not (bill.status == "disputed" and bill.claimed_area_decimal == area):  # repeat → no-op
+            services.dispute_bill(bill, user, None, str(payload.get("reason") or ""), source=SOURCE,
+                                  claimed_area_decimal=area)
+        return BillSerializer(get_bill(user, bill.pk)).data
     minutes = _int(payload, "claimed_minutes")
     if not (bill.status == "disputed" and bill.claimed_minutes == minutes):  # repeat → no-op
         services.dispute_bill(bill, user, minutes, str(payload.get("reason") or ""), source=SOURCE)

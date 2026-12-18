@@ -7,6 +7,8 @@ from datetime import timedelta
 
 from django.db import IntegrityError, transaction
 
+from apps.billing import season
+from apps.billing.engine import Ev, compute_bill
 from apps.billing.services import create_bill_for
 from apps.core import timeutil
 from apps.core.audit import audit
@@ -155,7 +157,12 @@ def _apply(b: Booking, action: str, actor, now, source: str, data: dict) -> None
     if action == "confirm":
         if not owner_plan_active(b.pump.owner):
             raise _plan_inactive()
-        b.locked_rate = b.pump.hourly_rate  # R3: price lock at confirmation
+        b.billing_mode = b.pump.billing_mode  # R13: mode lock at confirmation
+        if b.billing_mode == season.PER_BIGHA:
+            # R14: link to (or create) the plot's season agreement; installment 1 is issued with it.
+            b.agreement, b._new_season_bill = season.attach_agreement(b, actor, _audit_source(source), now)
+        else:
+            b.locked_rate = b.pump.hourly_rate  # R3: price lock at confirmation
 
     elif action == "remove":
         reason = (data.get("reason") or "").strip()
@@ -201,6 +208,10 @@ def _apply(b: Booking, action: str, actor, now, source: str, data: dict) -> None
         else:
             ev = _add_event(b, "stop", actor, now, source, data)
         b.ended_at = ev.effective_time
+        # Run record (both modes): the billing engine's run/paused time, rate ignored.
+        events = b.events.order_by("effective_time", "id")
+        calc = compute_bill([Ev(e.type, e.effective_time, e.reason) for e in events], 0)
+        b.run_seconds, b.paused_seconds = calc.run_seconds, calc.paused_seconds
 
 
 # --- entry point ----------------------------------------------------------------------
@@ -237,11 +248,13 @@ def transition(booking: Booking | None, action: str, actor, *, source: str = "ap
             _apply(result, action, actor, now, source, data)
             result.status = to_status
             result.save()
-            if action == "stop":
+            if action == "stop" and result.billing_mode == season.HOURLY:
                 create_bill_for(result, actor=actor, source=_audit_source(source), now=now)
         audit(actor, f"booking.{action}", result, before, _snapshot(result), source=_audit_source(source), ip=ip)
 
     if booking is not None and booking is not result:
         booking.refresh_from_db()
+        if hasattr(result, "_new_season_bill"):
+            booking._new_season_bill = result._new_season_bill
     on_transition(result, action)
     return result

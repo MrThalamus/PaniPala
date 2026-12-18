@@ -140,7 +140,7 @@ def _status(user, cmd):
 
 
 def _bill(user, code) -> Bill:
-    bill = Bill.objects.select_related("booking", "pump__owner", "farmer").filter(code=code).first()
+    bill = Bill.objects.select_related("booking", "agreement", "pump__owner", "farmer").filter(code=code).first()
     if bill is None:
         raise Reply("err_bill_not_found")
     if bill.farmer_id != user.pk:
@@ -155,6 +155,12 @@ def _ok(user, cmd):
 
 def _no(user, cmd):
     bill = _bill(user, cmd.args["code"])
+    if bill.kind == "season":  # R17: the number is the claimed plot size in decimal (শতাংশ)
+        area = cmd.args["minutes"]
+        if bill.status == "pending" and not 1 <= area < bill.agreement.area_decimal:
+            raise Reply("err_bad_area", area=bill.agreement.area_decimal)
+        bill = billing.dispute_bill(bill, user, None, "SMS", source=SOURCE, claimed_area_decimal=area)
+        return Reply("bill_disputed_season", code=bill.code, area=area)
     minutes = cmd.args["minutes"]
     if bill.status == "pending" and not 0 <= minutes < bill.billed_minutes:
         raise Reply("err_bad_minutes", billed=bill.billed_minutes)
@@ -213,6 +219,8 @@ def _resume(user, cmd):
 
 def _stop(user, cmd):
     b, _ = bookings.turn_event(_only_active_turn(user), user, "stop", source=SOURCE)
+    if b.billing_mode == "per_bigha":
+        return Reply("stopped_season", minutes=(b.run_seconds or 0) // 60)
     bill = b.bill
     return Reply("stopped", code=bill.code, minutes=bill.billed_minutes, amount=bill.amount_taka)
 

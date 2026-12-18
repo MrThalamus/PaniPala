@@ -52,7 +52,9 @@ def test_book_confirm_flow(clock, owner, farmer, pump, plot):
     b = res.json()
     assert set(b) == {"id", "code", "pump", "farmer", "plot", "date", "slot_no", "slot_start", "slot_end", "status",
                       "locked_rate", "removal_reason", "source", "is_priority", "started_at", "ended_at", "bill_id",
-                      "created_at"}
+                      "created_at",
+                      # + BIGHA_MODE 5
+                      "billing_mode", "agreement_id", "run_seconds", "paused_seconds", "season_preview"}
     assert (b["status"], b["slot_no"], b["date"], b["locked_rate"], b["bill_id"]) == ("requested", 3, TOMORROW, None, None)
     assert b["slot_start"] == "2027-02-06T10:00:00+06:00" and b["slot_end"] == "2027-02-06T12:00:00+06:00"
     assert b["pump"] == {"id": pump.id, "name": pump.name}

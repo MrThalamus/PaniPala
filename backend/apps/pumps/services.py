@@ -8,8 +8,8 @@ from apps.core.exceptions import DomainError
 
 from .models import Plot, Pump
 
-PUMP_FIELDS = ["name", "village", "upazila", "district", "power_source", "hourly_rate", "slot_minutes",
-               "open_time", "close_time", "season_start", "season_end", "is_active"]
+PUMP_FIELDS = ["name", "village", "upazila", "district", "power_source", "hourly_rate", "billing_mode", "bigha_rate",
+               "installments", "slot_minutes", "open_time", "close_time", "season_start", "season_end", "is_active"]
 PLOT_FIELDS = ["name", "area_decimal", "pump", "is_default"]
 
 
@@ -25,8 +25,15 @@ def create_pump(owner, data: dict) -> Pump:
 
 
 def update_pump(pump: Pump, actor, data: dict) -> Pump:
-    """Rate changes only change Pump.hourly_rate; bookings lock the rate on confirm (R3)."""
+    """Rate changes only change Pump.hourly_rate / bigha_rate; bookings lock the rate on confirm (R3) and season
+    agreements lock theirs (R14). The billing mode can change only while billing_mode_locked is false (R13)."""
+    from apps.billing.season import billing_mode_locked
+
     with transaction.atomic():
+        pump = Pump.objects.select_for_update().get(pk=pump.pk)
+        if "billing_mode" in data and data["billing_mode"] != pump.billing_mode and billing_mode_locked(pump):
+            raise DomainError("billing_mode_locked", "The billing mode cannot change while this pump has a season "
+                                                     "agreement or a confirmed or running turn.", status=409)
         before = _snap(pump, PUMP_FIELDS)
         for key, value in data.items():
             setattr(pump, key, value)

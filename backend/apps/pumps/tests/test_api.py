@@ -43,7 +43,9 @@ def test_owner_creates_pump(owner):
     assert body["plan_active"] is True and body["is_active"] is True
     assert set(body) == {"id", "name", "village", "upazila", "district", "power_source", "hourly_rate",
                          "slot_minutes", "open_time", "close_time", "season_start", "season_end", "is_active",
-                         "slot_count", "owner", "plan_active"}
+                         "slot_count", "owner", "plan_active",
+                         # + BIGHA_MODE 5
+                         "billing_mode", "bigha_rate", "installments", "billing_mode_locked"}
     assert AuditLog.objects.filter(action="pump.create", object_id=str(body["id"])).exists()
 
 

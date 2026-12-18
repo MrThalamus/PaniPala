@@ -59,6 +59,33 @@ SMS_TEMPLATES: dict[str, dict[str, str]] = {
         "bn": "PaniPala: {pump} পাম্পে আপনার বাকি {balance}৳। দয়া করে পরিশোধ করুন।",
         "en": "PaniPala: You owe Tk{balance} at {pump}. Please pay.",
     },
+    # Per-bigha season mode (docs/BIGHA_MODE.md 4.3). render() picks "<kind>_season" when params["mode"] is
+    # "season".
+    "booking_confirmed_season": {
+        "bn": "PaniPala: {date} {start}-{end} পালা নিশ্চিত। বিঘা চুক্তি {area} শতাংশ x {rate}৳ = {total}৳ (সিজন)। "
+              "বুকিং {booking_code}",
+        "en": "PaniPala: {date} {start}-{end} turn confirmed. Season plan {area} dec x Tk{rate}/bigha = Tk{total}. "
+              "Booking {booking_code}",
+    },
+    "bill_issued_season": {
+        "bn": "PaniPala বিল {code}: {area} শতাংশ x {rate}৳/বিঘা = {total}৳, কিস্তি {k}/{n}: {amount}৳। "
+              "মানলে: PANI OK {code} । আপত্তি: PANI NO {code} <শতাংশ>",
+        "en": "PaniPala bill {code}: {area} dec x Tk{rate}/bigha = Tk{total}, part {k}/{n}: Tk{amount}. "
+              "Reply PANI OK {code} or PANI NO {code} <decimals>",
+    },
+    "bill_disputed_season": {
+        "bn": "PaniPala: {farmer} বিল {code}-এ আপত্তি দিয়েছেন: জমি {claimed} শতাংশ। অ্যাপে দেখুন।",
+        "en": "PaniPala: {farmer} disputed bill {code}: claims {claimed} dec of land. Please check the app.",
+    },
+    "bill_resolved_season": {
+        "bn": "PaniPala: বিল {code} এখন {area} শতাংশ = {amount}৳ ({result})।",
+        "en": "PaniPala: bill {code} is now {area} dec = Tk{amount} ({result}).",
+    },
+    "turn_recorded": {
+        "bn": "PaniPala: পালা {booking_code} শেষ। পানি চলেছে {minutes} মি., বিরতি {paused} মি.। বিঘা চুক্তি, আলাদা বিল নেই।",
+        "en": "PaniPala: turn {booking_code} done. Water ran {minutes} min, paused {paused} min. Season plan, "
+              "no separate bill.",
+    },
 }
 
 # Words substituted into templates per language.
@@ -87,9 +114,9 @@ WORDS = {
 SMS_REPLIES: dict[str, dict[str, str]] = {
     "help_farmer": {
         "bn": "PaniPala: PANI SLOT <তারিখ> | BOOK <তারিখ> <স্লট> [জমি] | CANCEL <কোড> | STATUS | OK <বিল> | "
-              "NO <বিল> <মিনিট> | DUE",
+              "NO <বিল> <মিনিট/শতাংশ> | DUE",
         "en": "PaniPala: PANI SLOT <day> | BOOK <day> <slot> [plot] | CANCEL <code> | STATUS | OK <bill> | "
-              "NO <bill> <min> | DUE",
+              "NO <bill> <min, or decimals for season bills> | DUE",
     },
     "help_owner": {
         "bn": "PaniPala: PANI LIST | START <কোড> | PAUSE [CUT/FAULT/FARMER/OTHER] | RESUME | STOP",
@@ -138,6 +165,14 @@ SMS_REPLIES: dict[str, dict[str, str]] = {
         "bn": "PaniPala: পালা বন্ধ। বিল {code}: {minutes} মিনিট = {amount}৳।",
         "en": "PaniPala: Turn stopped. Bill {code}: {minutes} min = Tk{amount}.",
     },
+    "stopped_season": {
+        "bn": "PaniPala: পালা বন্ধ। পানি চলেছে {minutes} মিনিট। বিঘা চুক্তি, আলাদা বিল নেই।",
+        "en": "PaniPala: Stopped. Ran {minutes} min. Season plan, no bill.",
+    },
+    "bill_disputed_season": {
+        "bn": "PaniPala: বিল {code}-এ আপনার আপত্তি (জমি {area} শতাংশ) মালিকের কাছে গেছে।",
+        "en": "PaniPala: Your dispute on bill {code} ({area} dec) was sent to the owner.",
+    },
     "use_app": {
         "bn": "PaniPala: একাধিক পালা চলছে, অ্যাপ ব্যবহার করুন।",
         "en": "PaniPala: More than one turn is running. Please use the app.",
@@ -172,6 +207,8 @@ SMS_REPLIES: dict[str, dict[str, str]] = {
                      "en": "PaniPala: That slot cannot be booked. Send PANI SLOT to check."},
     "err_bad_minutes": {"bn": "PaniPala: মিনিট বিলের {billed} মিনিটের কম হতে হবে।",
                         "en": "PaniPala: Minutes must be less than the billed {billed}."},
+    "err_bad_area": {"bn": "PaniPala: জমির মাপ ১ থেকে চুক্তির {area} শতাংশের কম হতে হবে।",
+                     "en": "PaniPala: The plot size must be from 1 to less than the agreed {area} dec."},
     "err_out_of_order": {"bn": "PaniPala: সময়ের ক্রম ঠিক নেই, অ্যাপ ব্যবহার করুন।",
                          "en": "PaniPala: Event time is out of order. Please use the app."},
     "err_generic": {"bn": "PaniPala: কাজটি হয়নি। PANI HELP পাঠান বা অ্যাপ ব্যবহার করুন।",
@@ -195,6 +232,8 @@ def sms_date(d) -> str:
 
 def render(kind: str, lang: str, params: dict) -> str | None:
     """SMS text for `kind` in `lang` ('bn'/'en'), or None if the kind has no SMS template."""
+    if params.get("mode") == "season" and f"{kind}_season" in SMS_TEMPLATES:
+        kind = f"{kind}_season"
     templates = SMS_TEMPLATES.get(kind)
     if not templates:
         return None

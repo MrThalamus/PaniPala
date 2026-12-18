@@ -11,13 +11,13 @@ from apps.pumps.models import Pump
 from apps.pumps.views import valid
 
 from . import ledger, services
-from .models import Bill, Payment
-from .serializers import (BillSerializer, DisputeSerializer, PaymentInputSerializer, PaymentSerializer,
-                          ResolveSerializer)
+from .models import Bill, Payment, SeasonAgreement
+from .serializers import (AgreementSerializer, BillSerializer, DisputeSerializer, PaymentInputSerializer,
+                          PaymentSerializer, ResolveSerializer, SeasonDisputeSerializer)
 
 
 def scoped_bills(user):
-    qs = Bill.objects.select_related("booking", "pump", "farmer")
+    qs = Bill.objects.select_related("booking", "agreement", "pump", "farmer")
     if user.role == "farmer":
         return qs.filter(farmer=user)
     if user.role == "owner":
@@ -80,8 +80,13 @@ def bill_accept(request, pk):
 @permission_classes([IsFarmer])
 def bill_dispute(request, pk):
     bill = get_bill(request.user, pk)
-    data = valid(DisputeSerializer(data=request.data))
-    services.dispute_bill(bill, request.user, data["claimed_minutes"], data["reason"])
+    if bill.kind == Bill.Kind.SEASON:  # R17: claim a smaller plot area
+        data = valid(SeasonDisputeSerializer(data=request.data))
+        services.dispute_bill(bill, request.user, None, data["reason"],
+                              claimed_area_decimal=data["claimed_area_decimal"])
+    else:
+        data = valid(DisputeSerializer(data=request.data))
+        services.dispute_bill(bill, request.user, data["claimed_minutes"], data["reason"])
     return _bill_response(request.user, pk)
 
 
@@ -92,6 +97,53 @@ def bill_resolve(request, pk):
     data = valid(ResolveSerializer(data=request.data))
     services.resolve_bill(bill, request.user, data["action"], data.get("note", ""))
     return _bill_response(request.user, pk)
+
+
+# --- season agreements (BIGHA_MODE 5) ------------------------------------------------------------------
+
+def scoped_agreements(user):
+    qs = (SeasonAgreement.objects.select_related("pump", "farmer", "plot")
+          .prefetch_related("bills", "bookings"))
+    if user.role == "farmer":
+        return qs.filter(farmer=user)
+    if user.role == "owner":
+        return qs.filter(pump__owner=user)
+    return qs.none()
+
+
+@api_view(["GET"])
+@permission_classes([IsFarmerOrOwner])
+def agreements(request):
+    qs = scoped_agreements(request.user)
+    p = request.query_params
+    if (pump := _int_param(p, "pump")) is not None:
+        qs = qs.filter(pump_id=pump)
+    if (farmer := _int_param(p, "farmer")) is not None:
+        qs = qs.filter(farmer_id=farmer)
+    if p.get("status"):
+        qs = qs.filter(status__in=[s.strip() for s in p["status"].split(",") if s.strip()])
+    rows = list(qs.order_by("-season_start", "pump__name", "farmer__name", "id"))
+    paid = ledger.paid_bill_ids([b for a in rows for b in a.bills.all()])
+    return Response({"results": AgreementSerializer(rows, many=True, context={"paid_bill_ids": paid}).data})
+
+
+@api_view(["GET"])
+@permission_classes([IsFarmerOrOwner])
+def agreement_detail(request, pk):
+    a = scoped_agreements(request.user).filter(pk=pk).first()
+    if a is None:
+        raise Http404
+    bills = sorted((b for b in a.bills.all() if b.kind == Bill.Kind.SEASON), key=lambda b: b.installment_no)
+    for b in bills:  # the serializer reads these relations
+        b.agreement, b.pump, b.farmer = a, a.pump, a.farmer
+    paid = ledger.paid_bill_ids(bills)
+    turns = [{"booking_id": b.pk, "code": b.code, "date": b.date.isoformat(), "slot_no": b.slot_no,
+              "run_seconds": b.run_seconds, "paused_seconds": b.paused_seconds}
+             for b in sorted(a.bookings.all(), key=lambda b: (b.date, b.slot_no)) if b.status == "completed"]
+    body = AgreementSerializer(a, context={"paid_bill_ids": paid}).data
+    body["bills"] = BillSerializer(bills, many=True, context={"paid_bill_ids": paid}).data
+    body["turns"] = turns
+    return Response(body)
 
 
 # --- payments ------------------------------------------------------------------------------------------

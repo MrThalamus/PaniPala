@@ -21,6 +21,7 @@ class PumpSerializer(serializers.ModelSerializer):
     owner = UserMiniSerializer(read_only=True)
     slot_count = serializers.IntegerField(read_only=True)
     plan_active = serializers.SerializerMethodField()
+    billing_mode_locked = serializers.SerializerMethodField()
     open_time = serializers.TimeField(format="%H:%M", input_formats=TIME_INPUT, required=False)
     close_time = serializers.TimeField(format="%H:%M", input_formats=TIME_INPUT, required=False)
 
@@ -28,7 +29,7 @@ class PumpSerializer(serializers.ModelSerializer):
         model = Pump
         fields = ["id", "name", "village", "upazila", "district", "power_source", "hourly_rate", "slot_minutes",
                   "open_time", "close_time", "season_start", "season_end", "is_active", "slot_count", "owner",
-                  "plan_active"]
+                  "plan_active", "billing_mode", "bigha_rate", "installments", "billing_mode_locked"]
         read_only_fields = ["id"]
 
     def get_plan_active(self, obj) -> bool:
@@ -37,6 +38,11 @@ class PumpSerializer(serializers.ModelSerializer):
             return True
         sub = getattr(obj.owner, "subscription", None) if hasattr(obj.owner, "subscription") else None
         return bool(sub and sub.status == "REGISTERED")
+
+    def get_billing_mode_locked(self, obj) -> bool:
+        from apps.billing.season import billing_mode_locked
+
+        return billing_mode_locked(obj)
 
     def validate(self, attrs):
         def get(key, default=None):
@@ -56,6 +62,8 @@ class PumpSerializer(serializers.ModelSerializer):
         start, end = get("season_start"), get("season_end")
         if start and end and end < start:
             errors["season_end"] = [_code("before_start")]
+        if get("billing_mode", Pump.BillingMode.HOURLY) == Pump.BillingMode.PER_BIGHA and not get("bigha_rate"):
+            errors["bigha_rate"] = [_code("required")]
         if errors:
             raise serializers.ValidationError(errors)
         return attrs

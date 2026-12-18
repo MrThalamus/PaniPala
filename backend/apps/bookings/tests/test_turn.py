@@ -61,7 +61,8 @@ def test_karim_scenario(clock, owner, farmer, confirmed):
     assert live["status"] == "running" and live["duplicate"] is False
     assert set(live) == {"booking_id", "status", "server_time", "run_seconds", "paused_seconds",
                          "current_pause_seconds", "makeup_seconds", "expected_end", "overrun_seconds",
-                         "queue_position", "events", "locked_rate", "estimated_amount_taka", "duplicate"}
+                         "queue_position", "events", "locked_rate", "estimated_amount_taka", "duplicate",
+                         "billing_mode"}  # + BIGHA_MODE 5
 
     clock.move_to(dhaka(2027, 2, 6, 6, 47))
     assert ev(owner, confirmed, "pause", reason="power_cut").json()["status"] == "paused"
@@ -105,7 +106,10 @@ def test_bill_shape_and_scoping(clock, owner, farmer, confirmed, make_owner, mak
                             "run_seconds", "paused_seconds", "billed_minutes", "original_minutes", "rate",
                             "amount_taka", "original_amount_taka", "status", "claimed_minutes", "dispute_reason",
                             "owner_note", "issued_at", "responded_at", "clock_flag", "is_paid", "auto_accept_at",
-                            "events"}
+                            "events",
+                            # + BIGHA_MODE 5
+                            "kind", "agreement_id", "installment_no", "installment_count", "area_decimal",
+                            "claimed_area_decimal", "due_date", "season_total_taka"}
     assert as_user(farmer).get("/api/bills/", {"status": "pending"}).json()["results"][0]["id"] == rows[0]["id"]
     assert as_user(farmer).get("/api/bills/", {"status": "accepted"}).json()["results"] == []
     assert as_user(make_owner("01912000009", "Other")).get(f"/api/bills/{rows[0]['id']}/").status_code == 404
@@ -346,4 +350,5 @@ def test_run_jobs_command_prints_counts(capsys, db):
     call_command("run_jobs")
     out = capsys.readouterr().out.strip().splitlines()
     assert out == ["send_next_turn_alerts: 0", "enforce_pause_limit: 0", "send_overrun_alerts: 0",
-                   "bill_reminders: 0", "auto_accept_bills: 0", "retry_failed_sms: 0"]
+                   "bill_reminders: 0", "auto_accept_bills: 0", "retry_failed_sms: 0",
+                   "issue_season_installments: 0", "close_finished_agreements: 0"]  # + BIGHA_MODE jobs

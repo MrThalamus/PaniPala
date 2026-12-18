@@ -111,6 +111,7 @@ def entries(bills_by_pair: dict, payments_by_pair: dict, paid_ids: set[int]) -> 
                 "type": "bill", "id": b.pk, "code": b.code, "date": timezone.localtime(b.issued_at).isoformat(),
                 "pump": {"id": b.pump_id, "name": b.pump.name}, "amount_taka": b.amount_taka, "status": b.status,
                 "is_paid": b.pk in paid_ids, "billed_minutes": b.billed_minutes,
+                "kind": b.kind, "installment_no": b.installment_no, "installment_count": b.installment_count,
             })
     for group in payments_by_pair.values():
         for p in group:

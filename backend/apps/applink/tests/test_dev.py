@@ -70,4 +70,5 @@ def test_dev_run_jobs(client):
     res = client.post("/api/dev/run-jobs/")
     assert res.status_code == 200
     assert res.json() == {"send_next_turn_alerts": 0, "enforce_pause_limit": 0, "send_overrun_alerts": 0,
-                          "bill_reminders": 0, "auto_accept_bills": 0, "retry_failed_sms": 0}
+                          "bill_reminders": 0, "auto_accept_bills": 0, "retry_failed_sms": 0,
+                          "issue_season_installments": 0, "close_finished_agreements": 0}  # + BIGHA_MODE jobs

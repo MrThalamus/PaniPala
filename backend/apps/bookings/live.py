@@ -42,7 +42,9 @@ def live_for(b: Booking, now=None) -> dict:
         "queue_position": queue_position(b),
         "events": TurnEventSerializer(events, many=True).data,
         "locked_rate": b.locked_rate,
-        "estimated_amount_taka": amount_for(st["run_seconds"] // 60, rate),
+        # per_bigha turns have no per-turn bill, so no estimate (BIGHA_MODE 5).
+        "estimated_amount_taka": None if b.billing_mode == "per_bigha" else amount_for(st["run_seconds"] // 60, rate),
+        "billing_mode": b.billing_mode,
     }
 
 

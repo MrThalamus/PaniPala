@@ -59,8 +59,18 @@ def _farmer_away(farmer, now) -> bool:
 
 def confirm_booking(b: Booking, owner, source: str = "app") -> Booking:
     b = transition(b, "confirm", owner, source=source)
-    notify(b.farmer, "booking_confirmed", {**booking_params(b), "rate": b.locked_rate},
-           sms=_farmer_away(b.farmer, timeutil.now()))
+    new_bill = getattr(b, "_new_season_bill", None)
+    away = _farmer_away(b.farmer, timeutil.now())
+    if b.billing_mode == "per_bigha":
+        from apps.billing.season import agreement_params, season_bill_params
+
+        # The season variant states the season charge, so it is always sent by SMS when it starts an agreement.
+        notify(b.farmer, "booking_confirmed", {**booking_params(b), **agreement_params(b.agreement)},
+               sms=away or new_bill is not None)
+        if new_bill is not None:
+            notify(b.farmer, "bill_issued", season_bill_params(new_bill), sms=True)
+    else:
+        notify(b.farmer, "booking_confirmed", {**booking_params(b), "rate": b.locked_rate}, sms=away)
     return b
 
 
@@ -121,8 +131,11 @@ def _after_event(b: Booking, action: str, now) -> None:
     if action == "stop":
         from apps.billing.services import bill_params
 
-        bill = b.bill
-        notify(b.farmer, "bill_issued", bill_params(bill), sms=True)
+        if b.billing_mode == "per_bigha":
+            notify(b.farmer, "turn_recorded", {**booking_params(b), "minutes": (b.run_seconds or 0) // 60,
+                                               "paused": (b.paused_seconds or 0) // 60}, sms=True)
+        else:
+            notify(b.farmer, "bill_issued", bill_params(b.bill), sms=True)
         nxt = next_confirmed(b)
         if nxt is not None and nxt.next_alert_sent_at is None:
             send_turn_next(nxt, now, start=max(nxt.slot_start, now))

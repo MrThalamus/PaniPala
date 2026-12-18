@@ -47,7 +47,11 @@ def create_bill_for(booking, actor=None, source: str = "system", now=None) -> Bi
 
 
 def bill_params(bill: Bill) -> dict:
-    """JSON-safe notification params for a bill."""
+    """JSON-safe notification params for a bill (season bills carry mode="season")."""
+    if bill.kind == Bill.Kind.SEASON:
+        from .season import season_bill_params
+
+        return season_bill_params(bill)
     b = bill.booking
     return {
         "bill_id": bill.pk,
@@ -84,7 +88,8 @@ def auto_accept_bill(bill: Bill, now=None) -> Bill:
 
 
 def _locked_bill(bill: Bill) -> Bill:
-    return Bill.objects.select_for_update().select_related("booking", "pump__owner", "farmer").get(pk=bill.pk)
+    return (Bill.objects.select_for_update().select_related("booking", "agreement", "pump__owner", "farmer")
+            .get(pk=bill.pk))
 
 
 def _wrong_state(bill: Bill, action: str) -> DomainError:
@@ -92,6 +97,9 @@ def _wrong_state(bill: Bill, action: str) -> DomainError:
 
 
 def _snap(bill: Bill) -> dict:
+    if bill.kind == Bill.Kind.SEASON:
+        return {"status": bill.status, "area_decimal": bill.area_decimal, "amount_taka": bill.amount_taka,
+                "claimed_area_decimal": bill.claimed_area_decimal}
     return {"status": bill.status, "billed_minutes": bill.billed_minutes, "amount_taka": bill.amount_taka,
             "claimed_minutes": bill.claimed_minutes}
 
@@ -110,10 +118,14 @@ def accept_bill(bill: Bill, farmer, source: str = "app") -> Bill:
     return bill
 
 
-def dispute_bill(bill: Bill, farmer, claimed_minutes, reason: str, source: str = "app") -> Bill:
-    """R8: farmer claims fewer minutes (0 <= claimed < billed) with a reason. Pending bills only."""
+def dispute_bill(bill: Bill, farmer, claimed_minutes, reason: str, source: str = "app",
+                 claimed_area_decimal=None) -> Bill:
+    """R8: farmer claims fewer minutes (0 <= claimed < billed) with a reason. Pending bills only.
+    Season bills (R17) take `claimed_area_decimal` instead (1 <= claimed < agreement area)."""
     from apps.notifications.services import notify
 
+    if bill.kind == Bill.Kind.SEASON:
+        return _dispute_season(bill, farmer, claimed_area_decimal, reason, source)
     errors = {}
     try:
         claimed = int(claimed_minutes)
@@ -143,6 +155,31 @@ def dispute_bill(bill: Bill, farmer, claimed_minutes, reason: str, source: str =
     return bill
 
 
+def _dispute_season(bill: Bill, farmer, claimed_area_decimal, reason: str, source: str) -> Bill:
+    from apps.notifications.services import notify
+
+    from .season import check_area_claim
+
+    reason = str(reason or "").strip()
+    if not reason:
+        raise validation_error({"reason": ["required"]})
+    with transaction.atomic():
+        bill = _locked_bill(bill)
+        if bill.status != Bill.Status.PENDING:
+            raise _wrong_state(bill, "dispute")
+        claimed = check_area_claim(bill, claimed_area_decimal)
+        before = _snap(bill)
+        bill.status = Bill.Status.DISPUTED
+        bill.claimed_area_decimal = claimed
+        bill.dispute_reason = reason[:200]
+        bill.responded_at = timeutil.now()
+        bill.save(update_fields=["status", "claimed_area_decimal", "dispute_reason", "responded_at"])
+        audit(farmer, "bill.dispute", bill, before, _snap(bill), source=source)
+    notify(bill.pump.owner, "bill_disputed", {**bill_params(bill), "claimed": claimed, "reason": bill.dispute_reason},
+           sms=True)
+    return bill
+
+
 def resolve_bill(bill: Bill, owner, action: str, note: str, source: str = "app") -> Bill:
     """R8: owner adjusts (bill re-computed with the claimed minutes at the locked rate) or keeps (note required)."""
     from apps.notifications.services import notify
@@ -157,14 +194,19 @@ def resolve_bill(bill: Bill, owner, action: str, note: str, source: str = "app")
         if bill.status != Bill.Status.DISPUTED:
             raise _wrong_state(bill, "resolve")
         before = _snap(bill)
-        if action == "adjust":
+        if action == "adjust" and bill.kind == Bill.Kind.SEASON:
+            from .season import adjust_season_bill
+
+            adjust_season_bill(bill, owner, source)  # R17: agreement area/total, this bill, later pending bills
+            bill.status = Bill.Status.ADJUSTED
+        elif action == "adjust":
             bill.billed_minutes = bill.claimed_minutes
             bill.amount_taka = amount_for(bill.claimed_minutes, bill.rate)
             bill.status = Bill.Status.ADJUSTED
         else:
             bill.status = Bill.Status.KEPT
         bill.owner_note = note[:200]
-        bill.save(update_fields=["billed_minutes", "amount_taka", "status", "owner_note"])
+        bill.save(update_fields=["billed_minutes", "amount_taka", "area_decimal", "status", "owner_note"])
         audit(owner, f"bill.{action}", bill, before, _snap(bill), source=source)
     notify(bill.farmer, "bill_resolved", {**bill_params(bill), "result": bill.status, "note": bill.owner_note},
            sms=True)
