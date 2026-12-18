@@ -99,6 +99,36 @@ Rate limits (`core/throttles.py`, DB-based on `OtpRequest`, no Redis): OTP reque
 
 Permissions (`core/permissions.py`): `IsFarmer`, `IsOwner`, `IsAdminRole`. Object scoping: farmer sees only own plots/bookings/bills/payments; owner sees only objects of own pumps; 404 (not 403) for objects outside scope.
 
+## Per-bigha (season) mode — additions (docs/BIGHA_MODE.md)
+
+Only keys were added; every existing key keeps its meaning.
+
+```
+Pump      + billing_mode ("hourly" | "per_bigha"), bigha_rate (null | 1..20000), installments (1..3),
+            billing_mode_locked (bool, read-only)
+Booking   + billing_mode, agreement_id, run_seconds, paused_seconds,
+            season_preview: {area_decimal, bigha_rate, total_taka, installments, has_agreement} | null
+            (requested/confirmed bookings at per_bigha pumps only)
+Live      + billing_mode; estimated_amount_taka is null in per_bigha mode
+Bill      + kind ("turn" | "season"), agreement_id, installment_no, installment_count, area_decimal,
+            claimed_area_decimal, due_date, season_total_taka
+            (season bills: booking_id, booking_code, slot_no null; date = issue date; events [])
+Agreement {id, pump: {id, name}, farmer: UserMini, plot: {id, name}, season_start, season_end, area_decimal,
+           original_area_decimal, bigha_rate, installments, total_taka, original_total_taka, billed_taka,
+           paid_taka, status ("active" | "closed"), created_at, turns_count, run_seconds_total, hours_per_bigha}
+LedgerEntry (bill) + kind, installment_no, installment_count
+```
+
+| Method & path | Role | Body / query | Response |
+|---|---|---|---|
+| PATCH `pumps/{id}` | O | + `billing_mode`, `bigha_rate`, `installments` | `Pump`; 409 `billing_mode_locked`; per_bigha without `bigha_rate` → `{"bigha_rate": ["required"]}` |
+| GET `agreements` | F (own), O (own pumps) | `?pump=&farmer=&status=` | `{"results": Agreement[]}` |
+| GET `agreements/{id}` | F, O | | `Agreement` + `bills: Bill[]` (installments) + `turns: [{booking_id, code, date, slot_no, run_seconds, paused_seconds}]`; 404 outside scope |
+| POST `bills/{id}/dispute` | F | season bill: `{claimed_area_decimal, reason}` (turn bills unchanged) | `Bill`; 400 `invalid_claim` unless 1 ≤ claimed < agreement area |
+| POST `bookings/{id}/confirm` | O | | at a per_bigha pump creates or links the season agreement (and issues installment 1); 409 `plot_area_missing` / `bigha_rate_missing` |
+
+Offline `bill_dispute` takes `claimed_area_decimal` for season bills. Season notifications carry `params.mode = "season"` plus `area, rate, total, k, n, amount, due_date, agreement_id`; new kind `turn_recorded` (`minutes, paused`).
+
 ## Implementation notes (kept in sync by phase)
 
 - All paths are served with a trailing slash (`/api/health/`, `/api/dev/sms/`). The three Applink webhooks also accept the path without the slash, so a POST is never redirected.

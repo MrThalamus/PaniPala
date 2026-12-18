@@ -44,7 +44,7 @@ def test_seed_twice_with_reset_and_ledger_consistent():
     with time_machine.travel(dhaka(2026, 12, 12, 11, 0), tick=False):
         seed()
         check_ledger_consistent()
-        first = Bill.objects.count()
+        first = Bill.objects.filter(kind="turn").count()
         seed("--reset")
         check_ledger_consistent()
         seed("--reset")
@@ -52,14 +52,15 @@ def test_seed_twice_with_reset_and_ledger_consistent():
 
     assert User.objects.filter(phone__startswith="88019120000").count() == 3
     assert User.objects.filter(role="farmer").count() == 5
-    assert Bill.objects.count() == first == 13  # 12 past + Karim today (+ none extra after resets)
+    hourly = Bill.objects.filter(kind="turn")  # the hourly demo; the per-bigha block is checked below
+    assert hourly.count() == first == 13  # 12 past + Karim today (+ none extra after resets)
 
     # bills in every status
     statuses = set(Bill.objects.values_list("status", flat=True))
     assert statuses == {"pending", "accepted", "auto_accepted", "disputed", "adjusted", "kept"}
     assert Booking.objects.filter(status="no_show").count() == 1
     assert Booking.objects.filter(status="removed").count() == 1
-    assert Booking.objects.filter(status="completed").count() == 13
+    assert Booking.objects.filter(status="completed", billing_mode="hourly").count() == 13
     assert set(Payment.objects.values_list("method", flat=True)) == {"cash", "bkash"}
     assert Payment.objects.filter(status="farmer_claimed").count() == 1
 
@@ -75,9 +76,23 @@ def test_seed_twice_with_reset_and_ledger_consistent():
 
     # matching SMS history, only through the mock adapter
     out = SmsMessage.objects.filter(direction="out")
-    assert out.filter(kind="bill_issued").count() == 13
+    assert out.filter(kind="bill_issued").exclude(body__contains="বিঘা").exclude(body__contains="bigha").count() == 13
     assert SmsMessage.objects.filter(direction="in", body__startswith="PANI OK").count() == 2
     assert not SmsMessage.objects.exclude(mode="mock").exists()
+
+    # per-bigha block (docs/BIGHA_MODE.md Step 5): Rahim's second pump, Salma's 2-bigha season plan
+    from apps.billing.models import SeasonAgreement
+
+    a = SeasonAgreement.objects.select_related("pump", "farmer", "plot").get()
+    assert (a.pump.billing_mode, a.farmer.name, a.area_decimal, a.bigha_rate, a.installments, a.total_taka) == (
+        "per_bigha", "Salma Begum", 66, 1500, 2, 3000)
+    [installment] = Bill.objects.filter(kind="season")
+    assert (installment.installment_no, installment.amount_taka, installment.status) == (1, 1500, "accepted")
+    turns = list(Booking.objects.filter(agreement=a, status="completed").order_by("date"))
+    assert [(t.run_seconds // 60, t.paused_seconds // 60) for t in turns] == [(91, 25), (105, 20)]
+    assert not Bill.objects.filter(booking__in=turns).exists()
+    assert Payment.objects.get(pump=a.pump).amount_taka == 1000
+    assert out.filter(kind="turn_recorded", phone="8801412000003").count() == 2
 
 
 def login(client, phone):

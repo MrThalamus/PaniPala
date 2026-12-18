@@ -63,6 +63,21 @@ The live turn's bill depends on how long you let it run: 40 s of running time bi
 60–119 s bills 1 minute (৳২). For a bill that isn't zero, let it run at least 1–2 minutes in total, or say
 "a short demo turn" in the voice-over.
 
+## Per-bigha mode (extra 45 seconds, docs/BIGHA_MODE.md)
+
+Seeded: **রহিমের পাম্প ২ (বোরো চুক্তি)** bills ৳1500 per bigha for the season in 2 installments. Salma's
+**বোরো জমি** (2 bigha, 66 decimal) already has a ৳3000 season plan: installment 1 (৳1500) accepted, ৳1000 paid,
+and two finished turns with pauses (run record: 1 h 31 m and 1 h 45 m, 1.6 hours per bigha).
+
+| Time | Window | Do | The viewer sees / you say |
+|---|---|---|---|
+| +0:00–0:08 | A | **পাম্প** → **আরেকটি পাম্প যোগ করুন** → fill name, village, hours, season → **বিলিং: বিঘা প্রতি (সিজন)**, ৳1500, 2 installments → **পাম্প নিবন্ধন করুন**. | "Most villages pay per bigha for the season. The owner chooses per pump: per hour or per bigha." The example line shows 3 bigha = ৳4,500. |
+| +0:08–0:16 | B as Salma (`01412000003`) | **আরও → জমি** → **জমি যোগ করুন**: a 1-bigha plot linked to the new pump → **বুকিং** → choose the new pump, a slot, that plot. | The season-charge card: "1 bigha × ৳1,500 = ৳1,500 (2 installments). Later turns add no charge." → **বুকিং অনুরোধ পাঠান**. |
+| +0:16–0:22 | A, C | **অনুরোধ** → the request shows "নতুন সিজন চুক্তি" → **নিশ্চিত করুন**. | C: the confirmation SMS states the season charge, then the installment 1 bill SMS. |
+| +0:22–0:32 | A, B | On the seeded per-bigha pump (**আজ** if a turn is confirmed today; otherwise use Salma's finished turn) show **পানির রেকর্ড**: minutes run, minutes paused, no ৳ estimate. | "No bill per turn, but every turn is still timed. The farmer has proof of how much water she got." |
+| +0:32–0:40 | C, A | C: from `01412000003` send `PANI NO <bill code> 30` for the new installment. A: open the bill → the green **… (৩০ শতাংশ) মেনে নিন (সিজন …)** button. | "She says the plot is 30 decimal, not 33. The owner accepts, and the season total is recomputed." |
+| +0:40–0:45 | B | **আরও → সিজন** (or **হিসাব**). | "Season installments sit in the same ledger. Hours per bigha lets neighbours compare water." |
+
 ## Optional extra shots (for a longer cut)
 
 - **SMS-only owner:** in C, from `01912000001`, send `PANI LIST`, then `PANI START <code>`, `PANI PAUSE CUT`,

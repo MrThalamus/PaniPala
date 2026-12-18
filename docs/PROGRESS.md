@@ -521,3 +521,19 @@ Baseline before any change: backend 537 passed, frontend 29 passed.
 **How to verify**
 - `npm test -- --run` → 51 passed (29 + 22). `npm run build` OK. `oxlint` → the same 15 warnings as before, no new ones.
 - Headless Chrome on a seeded scratch DB, Bangla and English, 360 px and 1280 px: pump form, owner Season, owner and farmer season bill, owner Inbox, farmer Season, finished per-bigha booking, farmer ledger, rules. No horizontal overflow on any of them.
+
+### Step 5 — Seed, demo, docs
+
+**Done**
+- `seed_demo`: Rahim's second pump **রহিমের পাম্প ২ (বোরো চুক্তি)** (`per_bigha`, ৳1500/bigha, 2 installments, same season and hours); Salma's **বোরো জমি** (66 decimal = 2 bigha, not her default plot) with a ৳3000 season plan, installment 1 (৳1500) accepted, ৳1000 paid by bKash, and two finished turns with pauses (91 min run / 25 min paused, 105 / 20 → 1.6 hours per bigha). Built through the real services under the travelling clock, like the rest of the demo. `--reset` also deletes season plans. The hourly demo is unchanged.
+- `docs/demo-script.md`: 45-second "Per-bigha mode" segment (new per-bigha pump → Salma sees the season charge and books → owner confirms → season SMS → run record → `PANI NO <code> 30` → owner adjusts → ledger/season page).
+- `README.md`: "Billing modes" paragraph, new endpoints, roadmap items from BIGHA_MODE section 10; SMS table notes the season `PANI NO`. `docs/api.md`: per-bigha additions. `docs/sms-commands.md`: season `PANI NO` and `PANI STOP`.
+
+**Assumptions / deviations**
+- `core/tests/test_seed_demo.py` counted bills, completed turns and bill SMS across the whole demo. Those three checks are now limited to the hourly pump (same expected values), and new checks cover the per-bigha block.
+- The demo's per-bigha seed data uses Salma (`8801412000003`) as the spec says; Rahim's phone is `8801912000001`.
+- Not deployed. The production database needs `python manage.py migrate` (four new migrations) after the next pull on the server.
+
+**How to verify**
+- `pytest -q` → 610 passed. Fresh DB: `migrate`, `seed_demo`, `seed_demo --reset` → "Season: … ৳3000 (2 installments)", Salma due ৳500 on the per-bigha pump and ৳100 on the hourly pump; `run_jobs` lists `issue_season_installments` and `close_finished_agreements`.
+- Log in as Salma (`01412000003`) → **আরও → সিজন**; as Rahim → **আরও → সিজন**, **অনুরোধ**, the per-bigha pump's form.

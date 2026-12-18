@@ -14,12 +14,12 @@ Normalization: trim, collapse spaces, uppercase, Bangla digits → ASCII. If `SM
 | farmer | `PANI CANCEL <bookingCode>` | cancel (2 h rule) |
 | farmer | `PANI STATUS` | next booking: date, slot time, status, queue position |
 | farmer | `PANI OK <billCode>` | accept bill |
-| farmer | `PANI NO <billCode> <minutes>` | dispute with `reason="SMS"` |
+| farmer | `PANI NO <billCode> <minutes>` | dispute with `reason="SMS"`. For a per-bigha season bill the number is the claimed plot size in decimal (শতাংশ), 1 ≤ n < agreed area (docs/BIGHA_MODE.md R17). |
 | farmer | `PANI DUE` | balance per pump `Pump: 400 Tk` |
 | owner | `PANI LIST` | today's confirmed/running bookings: `06-08 K4P1 Karim` |
 | owner | `PANI START <bookingCode>` | start |
 | owner | `PANI PAUSE [CUT\|FAULT\|FARMER\|OTHER]` | pause the owner's only running turn; default `power_cut`. If the owner has more than one running/paused turn → reply "use the app". |
-| owner | `PANI RESUME` / `PANI STOP` | same targeting rule; STOP replies with bill code and amount |
+| owner | `PANI RESUME` / `PANI STOP` | same targeting rule; STOP replies with bill code and amount (per-bigha turn: `Stopped. Ran {minutes} min. Season plan, no bill.`) |
 
 Errors map `DomainError.code` to short messages (e.g. `slot_taken`, `too_late_to_cancel`, `bill_not_found`, `not_your_bill`, `invalid_transition`).
 

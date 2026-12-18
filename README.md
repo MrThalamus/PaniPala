@@ -197,7 +197,7 @@ flowchart LR
 backend/   Django project (config/) and apps/: core, accounts, pumps, bookings, billing,
            notifications, applink, subscriptions, dashboard, smsbot
 frontend/  React + Vite + TypeScript + Tailwind v4 PWA (src/pages, src/components, src/api, src/offline, src/i18n)
-shared/    billing_cases.json: the billing test cases both engines must pass
+shared/    billing_cases.json and season_cases.json: the billing test cases both engines must pass
 docs/      spec, API contract, Applink notes, SMS commands, demo script, progress log
 ```
 
@@ -215,6 +215,23 @@ The main ones:
 | Bills nobody answers | A reminder SMS goes out after 24 hours, and the bill is auto-accepted after 72 hours. |
 | Disputes | The farmer can claim fewer minutes. The owner either accepts the claim (example: 80 min → ৳133) or keeps the bill with a note. |
 
+## Billing modes
+
+Each pump has a **billing mode**, chosen by its owner. **Per hour** is the fair-billing flow above: one bill per
+turn for the minutes the pump actually ran. **Per bigha (season)** is how most villages pay today: when the owner
+accepts a plot's first turn, a season plan fixes the plot size and the rate per bigha (rules R13–R17, in the app
+at /rules). The charge is area × rate per bigha (1 bigha = 33 decimal), split into 1–3 installment bills that go
+through the same accept/dispute, reminder, auto-accept, ledger and dues flow; the farmer can dispute the plot
+size. Turns are booked and run the same way in both modes and every turn keeps its run record (minutes run,
+minutes paused), so a farmer who says "my field got less water" has proof, and the season page shows hours per
+bigha. New endpoints: `GET /api/agreements/`, `GET /api/agreements/{id}/`; `PATCH /api/pumps/{id}/` takes
+`billing_mode`, `bigha_rate`, `installments` (full list in [docs/api.md](docs/api.md)). Spec:
+[docs/BIGHA_MODE.md](docs/BIGHA_MODE.md).
+
+Roadmap (not built): crop-share payment (১/৪ or ১/৩ of the harvest), regional bigha sizes other than 33 decimal,
+cancelling a season plan from the app, mixing modes inside one pump in one season, and per-bigha rates that
+differ by plot.
+
 ## SMS commands
 
 Send them to the Applink short code, starting with the keyword `PANI`. Bangla digits work too.
@@ -227,7 +244,7 @@ Send them to the Applink short code, starting with the keyword `PANI`. Bangla di
 | Farmer | `PANI CANCEL K4P1` | Cancels a booking (up to 2 hours before the slot) |
 | Farmer | `PANI STATUS` | Your next booking |
 | Farmer | `PANI OK AB23` | Accepts bill AB23 |
-| Farmer | `PANI NO AB23 80` | Disputes bill AB23 and claims 80 minutes |
+| Farmer | `PANI NO AB23 80` | Disputes bill AB23 and claims 80 minutes (for a season bill: claims 80 decimal of land) |
 | Farmer | `PANI DUE` | What you owe at each pump |
 | Owner | `PANI LIST` | Today's turns |
 | Owner | `PANI START K4P1` | Starts a turn |

@@ -35,6 +35,17 @@ SEASON_END = date(2027, 5, 31)
 TODAY_TURN_DONE = time(8, 12)  # Karim's power-cut turn of today ends 08:07
 EARLY_MORNING_NOTE = "Run before 08:12: Karim's power-cut turn is placed on yesterday (still a pending ৳150 bill)."
 
+# Per-bigha (season) demo, docs/BIGHA_MODE.md Step 5: Rahim's second pump and Salma's 2-bigha boro plot.
+BIGHA_PUMP_NAME = "রহিমের পাম্প ২ (বোরো চুক্তি)"
+BIGHA_RATE, BIGHA_INSTALLMENTS = 1500, 2
+SALMA_BORO_PLOT = ("বোরো জমি", 66)  # 2 bigha -> season ৳3000, installment 1 ৳1500
+SALMA_BORO_PAID = 1000  # part of installment 1
+# (key, days ago, slot, events): two finished turns with pauses -> a real run record and hours per bigha
+BIGHA_TURNS = [
+    ("b1", 9, 1, [("start", 2), ("pause", 40, "power_cut"), ("resume", 65), ("stop", 118)]),
+    ("b2", 4, 2, [("start", 0), ("pause", 50, "pump_fault"), ("resume", 70), ("stop", 125)]),
+]
+
 # plot key -> (farmer key, name, area in decimal, default)
 PLOTS = {
     "karim_north": ("karim", "উত্তর জমি", 66, True),
@@ -114,6 +125,7 @@ class DemoSeed:
         self.plots: dict = {}
         self.bookings: dict = {}
         self.pump = None
+        self.bigha_pump = None
         self.notes: list[str] = []
 
     # --- helpers ----------------------------------------------------------------------------------
@@ -135,7 +147,7 @@ class DemoSeed:
         return time(start // 60, start % 60), time(end // 60, end % 60)
 
     def farmer_of(self, plot_key: str):
-        return self.users[PLOTS[plot_key][0]]
+        return self.users[PLOTS[plot_key][0]] if plot_key in PLOTS else self.plots[plot_key].farmer
 
     # --- steps --------------------------------------------------------------------------------------
 
@@ -173,11 +185,12 @@ class DemoSeed:
                 "name": name, "area_decimal": area, "pump": self.pump, "is_default": default})
 
     def booking(self, key: str, d: date, slot: int, plot_key: str, created: datetime,
-                confirmed: datetime | None) -> None:
+                confirmed: datetime | None, bigha: bool = False) -> None:
         from apps.bookings.services import confirm_booking, create_booking
 
         def _create():
-            self.bookings[key] = create_booking(self.farmer_of(plot_key), self.pump, self.plots[plot_key], d, slot)
+            pump = self.bigha_pump if bigha else self.pump
+            self.bookings[key] = create_booking(self.farmer_of(plot_key), pump, self.plots[plot_key], d, slot)
 
         def _confirm():
             self.bookings[key] = confirm_booking(self.bookings[key], self.users["owner"])
@@ -199,12 +212,12 @@ class DemoSeed:
         bill_reminders()
         auto_accept_bills()
 
-    def turn(self, key: str, d: date, slot: int, plot_key: str, events: list, fate: list) -> None:
+    def turn(self, key: str, d: date, slot: int, plot_key: str, events: list, fate: list, bigha: bool = False) -> None:
         from apps.bookings.services import turn_event
 
         start = self.slot_start(d, slot)
         self.booking(key, d, slot, plot_key, created=self.at_time(d - timedelta(days=1), 18, slot * 5),
-                     confirmed=self.at_time(d - timedelta(days=1), 19, slot * 5))
+                     confirmed=self.at_time(d - timedelta(days=1), 19, slot * 5), bigha=bigha)
 
         def _event(type_, reason=""):
             def run():
@@ -311,6 +324,41 @@ class DemoSeed:
         self.tl.at(self.at_time(self.day(1), 19), remind_habib)
         self.tl.at(self.at_time(self.day(1), 20), karim_due_sms)
 
+    def bigha_block(self) -> None:
+        """docs/BIGHA_MODE.md Step 5: Rahim's per-bigha pump; Salma's 2-bigha plot with a season agreement,
+        installment 1 accepted and part paid, and two finished turns with pauses (run record)."""
+        from apps.billing.models import Bill
+        from apps.billing.services import accept_bill, record_payment
+        from apps.pumps.services import create_plot, create_pump
+
+        def _create():
+            self.bigha_pump = create_pump(self.users["owner"], {
+                "name": BIGHA_PUMP_NAME, "village": "Sherpur", "upazila": "Sherpur", "district": "Bogura",
+                "power_source": "electric", "hourly_rate": 100, "billing_mode": "per_bigha",
+                "bigha_rate": BIGHA_RATE, "installments": BIGHA_INSTALLMENTS, "slot_minutes": 120,
+                "open_time": time(6, 0), "close_time": time(18, 0),
+                "season_start": self.pump.season_start, "season_end": self.pump.season_end,
+            })
+            name, area = SALMA_BORO_PLOT
+            self.plots["salma_boro"] = create_plot(self.users["salma"], {
+                "name": name, "area_decimal": area, "pump": self.bigha_pump, "is_default": False})
+        self.tl.at(self.at_time(self.day(12), 9, 30), _create)
+
+        for key, days_ago, slot, events in BIGHA_TURNS:
+            self.turn(key, self.day(days_ago), slot, "salma_boro", events, [], bigha=True)
+
+        first_confirm = self.at_time(self.day(BIGHA_TURNS[0][1]) - timedelta(days=1), 19, BIGHA_TURNS[0][2] * 5)
+
+        def _accept_first():
+            bill = Bill.objects.get(agreement__plot=self.plots["salma_boro"], installment_no=1)
+            accept_bill(bill, self.users["salma"])
+
+        def _part_pay():
+            record_payment(self.users["owner"], self.bigha_pump, self.users["salma"], SALMA_BORO_PAID, "bkash",
+                           bkash_trx_id="5S2B8R4KTW", note="প্রথম কিস্তির অংশ")
+        self.tl.at(first_confirm + timedelta(hours=1), _accept_first)
+        self.tl.at(self.at_time(self.day(6), 18, 30), _part_pay)
+
     def today_block(self) -> None:
         """Karim's completed power-cut turn (৳150 pending), his confirmed upcoming slot, Salma's request."""
         from apps.bookings.services import create_booking
@@ -356,6 +404,7 @@ class DemoSeed:
     def build(self) -> None:
         self.setup()
         self.past()
+        self.bigha_block()
         self.today_block()
         self.tl.run()
         self.finish()
@@ -365,7 +414,7 @@ def wipe() -> None:
     """Delete the demo users and everything that belongs to them. AuditLog rows are append-only and kept."""
     from apps.accounts.models import OtpRequest, User
     from apps.applink.models import SmsMessage
-    from apps.billing.models import Bill, Payment
+    from apps.billing.models import Bill, Payment, SeasonAgreement
     from apps.bookings.models import Booking, TurnEvent
     from apps.pumps.models import Plot, Pump
 
@@ -376,6 +425,7 @@ def wipe() -> None:
     Payment.objects.filter(Q(pump__in=pumps) | Q(farmer__in=users) | Q(recorded_by__in=users)).delete()
     Bill.objects.filter(Q(booking__in=bookings) | Q(pump__in=pumps) | Q(farmer__in=users)).delete()
     bookings.delete()
+    SeasonAgreement.objects.filter(Q(pump__in=pumps) | Q(farmer__in=users)).delete()  # plots are PROTECTed by it
     Plot.objects.filter(pump__in=pumps).exclude(farmer__in=users).update(pump=None)
     Plot.objects.filter(farmer__in=users).delete()
     pumps.delete()
@@ -427,7 +477,12 @@ class Command(BaseCommand):
         bills = Bill.objects.filter(pump=seed.pump)
         counts = {s: bills.filter(status=s).count() for s, _ in Bill.Status.choices}
         out("  Bills  : " + ", ".join(f"{s} {n}" for s, n in counts.items()))
-        today = Booking.objects.filter(pump=seed.pump, date__gte=seed.today).order_by("date", "slot_no")
+        from apps.billing.models import SeasonAgreement
+
+        for a in SeasonAgreement.objects.filter(pump=seed.bigha_pump).select_related("farmer", "plot"):
+            out(f"  Season : {seed.bigha_pump.name} — {a.farmer.name}, {a.plot.name} {a.area_decimal} dec "
+                f"x ৳{a.bigha_rate}/bigha = ৳{a.total_taka} ({a.installments} installments)")
+        today = Booking.objects.filter(pump=seed.pump, date__gte=seed.today).order_by("date", "slot_no")  # hourly pump
         for b in today:
             out(f"  {b.date} slot {b.slot_no} {timezone.localtime(b.slot_start):%H:%M}: "
                 f"{b.farmer.name} ({b.status}) code {b.code}")
