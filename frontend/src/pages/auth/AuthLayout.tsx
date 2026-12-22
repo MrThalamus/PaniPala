@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import LanguageToggle from '../../components/LanguageToggle.tsx'
 import Logo from '../../components/Logo.tsx'
 
@@ -24,7 +25,13 @@ export default function AuthLayout({ title, subtitle, children }: { title: strin
   return (
     <div className="flex min-h-dvh flex-col bg-gradient-to-b from-emerald-50 to-slate-50">
       <header className="flex h-14 items-center justify-between px-4">
-        <span className="flex items-center gap-2 text-lg font-bold text-emerald-700"><Logo />{t('app.name')}</span>
+        <Link
+          to="/"
+          className="flex min-h-11 items-center gap-2 rounded-lg text-lg font-bold text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+        >
+          <Logo />
+          {t('app.name')}
+        </Link>
         <LanguageToggle />
       </header>
       <main className="flex flex-1 items-start justify-center px-4 pt-6 pb-10 sm:items-center sm:pt-0">
