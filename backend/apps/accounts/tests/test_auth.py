@@ -41,7 +41,7 @@ def request_code(api_client, phone="01912000002"):
     return res.json()
 
 
-def login(api_client, phone="01912000002", code="123456"):
+def login(api_client, phone="01912000002", code="12345"):
     req = request_code(api_client, phone)
     return post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": code})
 
@@ -62,7 +62,7 @@ def test_otp_request_banglalink(api_client, clock):
     assert otp.phone == "8801912000002" and otp.reference_no.startswith("MOCK-")
     assert otp.expires_at == T0 + timedelta(minutes=5)
     assert otp.ip == "127.0.0.1"
-    assert SmsMessage.objects.filter(kind="otp", phone="8801912000002", body="PaniPala OTP: 123456").exists()
+    assert SmsMessage.objects.filter(kind="otp", phone="8801912000002", body="PaniPala OTP: 12345").exists()
 
 
 def test_otp_request_non_banglalink_warns(api_client, clock):
@@ -131,14 +131,14 @@ def test_non_digit_code_counts_attempt(api_client, clock):
 
 
 def test_bad_request_id(api_client):
-    res = post(api_client, "auth/otp/verify/", {"request_id": "forged", "code": "123456"})
+    res = post(api_client, "auth/otp/verify/", {"request_id": "forged", "code": "12345"})
     assert res.status_code == 400 and res.json()["error"]["code"] == "otp_invalid"
 
 
 def test_expired(api_client, clock):
     req = request_code(api_client)
     clock.shift(timedelta(minutes=5, seconds=1))
-    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "123456"})
+    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "12345"})
     assert res.json()["error"]["code"] == "otp_expired"
 
 
@@ -147,14 +147,14 @@ def test_too_many_attempts(api_client, clock):
     for _ in range(5):
         res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "000000"})
         assert res.json()["error"]["code"] == "otp_invalid"
-    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "123456"})
+    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "12345"})
     assert res.json()["error"]["code"] == "otp_too_many_attempts"
 
 
 def test_code_cannot_be_reused(api_client, clock):
     req = request_code(api_client)
-    post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "123456"})
-    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "123456"})
+    post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "12345"})
+    res = post(api_client, "auth/otp/verify/", {"request_id": req["request_id"], "code": "12345"})
     assert res.json()["error"]["code"] == "otp_invalid"
 
 

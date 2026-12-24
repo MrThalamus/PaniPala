@@ -29,8 +29,8 @@ click, number and SMS command is listed below, so the demo runs without editing 
 
    | Window | Browser mode | Open | Log in as |
    |---|---|---|---|
-   | **A — Owner** (left) | normal | http://localhost:5173/login | `01912000001` (Rahim Mia), code `123456` |
-   | **B — Farmer** (middle) | InPrivate / Incognito | http://localhost:5173/login | `01912000002` (Karim), code `123456` |
+   | **A — Owner** (left) | normal | http://localhost:5173/login | `01912000001` (Rahim Mia), code `12345` |
+   | **B — Farmer** (middle) | InPrivate / Incognito | http://localhost:5173/login | `01912000002` (Karim), code `12345` |
    | **C — SMS** (right, narrow) | normal | http://localhost:5173/dev/sms | (no login) |
 
    Log in to A now. Leave B on the login screen, because scene 1 shows the login.
@@ -41,7 +41,7 @@ click, number and SMS command is listed below, so the demo runs without editing 
 | Time | Window | Do | The viewer sees / you say |
 |---|---|---|---|
 | 0:00–0:10 | A | Show the owner home (হোম). | "Rahim Mia runs a shallow pump in Sherpur, Bogura. Five farmers share it in 2-hour turns at ৳100 an hour." The counters show requests, a dispute and dues. |
-| 0:10–0:25 | B, C | B: type `01912000002` → **কোড পাঠান**. C: the OTP SMS appears. B: type `123456` → **যাচাই করুন**. | "Farmers log in with a one-time SMS code through Applink OTP, with no password." Karim's home opens with his turn and his bills. |
+| 0:10–0:25 | B, C | B: type `01912000002` → **কোড পাঠান**. C: the OTP SMS appears. B: type `12345` → **যাচাই করুন**. | "Farmers log in with a one-time SMS code through Applink OTP, with no password." Karim's home opens with his turn and his bills. |
 | 0:25–0:45 | B | **বিল** → today's bill (06:00 slot, ৳১৫০, pending) → scroll the breakdown → **বিল মেনে নিন**. | "This morning's turn: started 06:02, power cut 06:47–07:22, stopped 08:07. The 35 minutes without power are not billed: ৯০ মিনিট × ৳১০০ = ৳১৫০." |
 | 0:45–0:55 | A | **অনুরোধ** → Salma Begum's request → **নিশ্চিত করুন**. | "Salma booked from her phone. Rahim confirms, and the rate of ৳100 is locked." C: Salma's confirmation SMS appears. |
 | 0:55–1:25 | A, B | A: **আজ** → Karim's turn (দক্ষিণ জমি) → **চালু করুন**. B: **হোম** shows the live timer. After about 20 s, A: **বিরতি** → **বিদ্যুৎ নেই**. B shows "paused". After about 10 s, A: **আবার চালু**. After about 20 s, A: **বন্ধ করুন** → **হ্যাঁ, বন্ধ করুন**. | "The owner runs the turn with four buttons, and the farmer sees the same timer live. Paused time doesn't count." C: the bill SMS arrives with the bill code and the amount. |

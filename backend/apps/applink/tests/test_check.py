@@ -64,7 +64,7 @@ def test_full_run_calls_live_even_in_mock_mode(settings, no_password_leak):
 
 
 def test_verify_only(no_password_leak):
-    out, p, error = run("--phone", "01912000002", "--reference", "REF777", "--otp", "123456")
+    out, p, error = run("--phone", "01912000002", "--reference", "REF777", "--otp", "12345")
     assert error is None
     assert paths(p) == ["/otp/verify"]
     assert p.call_args.kwargs["json"]["referenceNo"] == "REF777"
@@ -99,7 +99,7 @@ def test_password_never_printed_even_if_applink_echoes_it():
 
 @pytest.mark.parametrize("args, message", [
     (["--phone", "12345"], "--phone"),
-    (["--phone", "01912000002", "--otp", "123456"], "--otp and --reference go together"),
+    (["--phone", "01912000002", "--otp", "12345"], "--otp and --reference go together"),
 ])
 def test_bad_arguments(args, message):
     with pytest.raises(CommandError, match=message):

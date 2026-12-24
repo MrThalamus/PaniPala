@@ -55,13 +55,13 @@ def test_otp_request_writes_inbox_sms(no_password_leak):
     res = MockApplinkClient().otp_request("8801912000002")
     assert res["reference_no"].startswith("MOCK-") and res["status_code"] == "S1000"
     sms = SmsMessage.objects.get(kind="otp")
-    assert sms.body == "PaniPala OTP: 123456" and sms.direction == "out"
+    assert sms.body == "PaniPala OTP: 12345" and sms.direction == "out"
     no_password_leak()
 
 
 def test_otp_verify():
     c = MockApplinkClient()
-    ok = c.otp_verify("MOCK-1", "123456")
+    ok = c.otp_verify("MOCK-1", "12345")
     assert ok["ok"] is True and ok["subscription_status"] == "INITIAL"
     bad = c.otp_verify("MOCK-1", "000000")
     assert bad["ok"] is False and bad["status_code"] == "E1850"

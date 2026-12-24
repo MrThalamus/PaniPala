@@ -101,7 +101,7 @@ def login(client, phone):
     client = APIClient()
     req = client.post("/api/auth/otp/request/", {"phone": phone}, format="json")
     assert req.status_code == 200, req.content
-    res = client.post("/api/auth/otp/verify/", {"request_id": req.json()["request_id"], "code": "123456"},
+    res = client.post("/api/auth/otp/verify/", {"request_id": req.json()["request_id"], "code": "12345"},
                       format="json")
     assert res.status_code == 200 and res.json()["is_new"] is False, res.content
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {res.json()['access']}")
@@ -121,7 +121,7 @@ def test_demo_script_runs_end_to_end(settings):
     with time_machine.travel(dhaka(2026, 12, 12, 9, 30), tick=False) as clock:
         seed()
         owner = login(None, "01912000001")
-        karim = login(None, "01912000002")  # scene 1: OTP login with 123456
+        karim = login(None, "01912000002")  # scene 1: OTP login with 12345
 
         # scene 2: Karim accepts today's power-cut bill (90 min = ৳150)
         bill = Bill.objects.get(booking__date="2026-12-12", booking__slot_no=1)

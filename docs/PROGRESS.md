@@ -537,3 +537,7 @@ Baseline before any change: backend 537 passed, frontend 29 passed.
 **How to verify**
 - `pytest -q` → 610 passed. Fresh DB: `migrate`, `seed_demo`, `seed_demo --reset` → "Season: … ৳3000 (2 installments)", Salma due ৳500 on the per-bigha pump and ৳100 on the hourly pump; `run_jobs` lists `issue_season_installments` and `close_finished_agreements`.
 - Log in as Salma (`01412000003`) → **আরও → সিজন**; as Rahim → **আরও → সিজন**, **অনুরোধ**, the per-bigha pump's form.
+
+## Fix — 5-digit OTP
+
+- Live Applink sends 5-digit codes; the app assumed 6 (`TODO(applink)`). The code screen now has 5 boxes and the mock code is `12345` (was `123456`). Earlier notes in this file and MASTER_PROMPT still say 6 digits / `123456`; this replaces them.

@@ -73,11 +73,11 @@ def test_otp_verify_ok(live):
     with patch("requests.post", return_value=resp({
             "version": "1.0", "statusCode": "S1000", "subscriptionStatus": "INITIAL",
             "statusDetail": "Success", "subscriberId": "tel:8801912000002"})) as p:
-        res = live.otp_verify("REF123", "654321")
+        res = live.otp_verify("REF123", "54321")
     url, body = call_body(p)
     assert url == f"{BASE}/otp/verify"
     assert set(body) == {"applicationId", "password", "referenceNo", "otp"}
-    assert (body["referenceNo"], body["otp"]) == ("REF123", "654321")
+    assert (body["referenceNo"], body["otp"]) == ("REF123", "54321")
     assert res["ok"] is True and res["subscription_status"] == "INITIAL"
 
 

@@ -32,7 +32,7 @@ Base URL `https://api.applink.com.bd`. All calls `POST`, header `Content-Type: a
  "applicationMetaData": {"client": "MOBILEAPP", "device": "Samsung S10", "os": "android 8", "appCode": "https://play.google.com/store/apps/details?id=lk"}}
 ```
 Response keys: `version`, `statusCode`, `referenceNo`, `statusDetail`. Request error codes: `E1301, E1312, E1313, E1603, E1856`.
-`TODO(applink)`: real values for `applicationHash` and `applicationMetaData` for a web PWA (use `client: "WEBAPP"`, `device: "browser"`, `os: "web"`, `appCode: FRONTEND_URL` until confirmed); OTP length (assume 6).
+`TODO(applink)`: real values for `applicationHash` and `applicationMetaData` for a web PWA (use `client: "WEBAPP"`, `device: "browser"`, `os: "web"`, `appCode: FRONTEND_URL` until confirmed). OTP length: 5 digits (seen in live mode, Dec 2026).
 
 `POST /otp/verify` body `{"applicationId", "password", "referenceNo", "otp"}`. Response keys: `version`, `statusCode`, `subscriptionStatus` (`INITIAL`/`REGISTERED`), `statusDetail`, `subscriberId`. Codes: `S1000` ok, `E1850` invalid OTP → `otp_invalid`, `E1851` expired → `otp_expired`, `E1855` invalid reference → `otp_invalid`, `E1603` temporary error → 503 `applink_unavailable`, `E1856` invalid request → 400. OTP valid 5 min.
 
@@ -62,8 +62,8 @@ Encoding: `0` text, `240` flash, `245` binary (we always send `"0"`). Response k
 
 ### 8.5 Mock mode (`mock.py`) — what the demo video shows
 
-- `otp_request`: reference `MOCK-<uuid>`, writes an outgoing `SmsMessage` "PaniPala OTP: 123456" to the inbox. Returns S1000.
-- `otp_verify`: code `"123456"` → S1000 with `subscription_status: "INITIAL"`; anything else → E1850. (Expiry is enforced by our own `OtpRequest.expires_at` in both modes.)
+- `otp_request`: reference `MOCK-<uuid>`, writes an outgoing `SmsMessage` "PaniPala OTP: 12345" to the inbox. Returns S1000.
+- `otp_verify`: code `"12345"` → S1000 with `subscription_status: "INITIAL"`; anything else → E1850. (Expiry is enforced by our own `OtpRequest.expires_at` in both modes.)
 - `sms_send`: saves `SmsMessage(direction=out, status=sent, mode=mock, applink_message_id=MOCK-…, delivery_status=DELIVERED)`.
 - `subscription_send(subscribe=True)`: returns `PENDING`; if `MOCK_SUBSCRIPTION_AUTO_CONFIRM=1`, immediately calls the same notify handler with `REGISTERED` (so the demo shows the callback in `ApplinkCallLog`). `subscribe=False` → handler with `UNREGISTERED`.
 - `subscription_charging_info`: returns current DB status, `last_charged_amount: "50"`, today's date.

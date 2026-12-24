@@ -15,7 +15,7 @@ from apps.core.phone import to_applink
 from . import payloads
 from .base import STATUS_OK, log_call, normalize_subscription_status
 
-MOCK_OTP = "123456"
+MOCK_OTP = "12345"  # 5 digits, like the real Applink OTP
 
 
 def _mock_id() -> str:

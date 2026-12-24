@@ -182,7 +182,7 @@ DEMO_ADMIN_PASSWORD=<a strong password you choose>
 ```
 
 - **Mock mode for now.** `APPLINK_MODE=mock` and `DEV_TOOLS_ENABLED=1` are for the hosted demo: the OTP is
-  always `123456`, and `/dev/sms` shows every SMS. **Anyone with the link can log in to any demo account.**
+  always `12345`, and `/dev/sms` shows every SMS. **Anyone with the link can log in to any demo account.**
   That's acceptable for a demo with seeded data only. Phase 15 switches to live mode and turns dev tools off.
 - **The server refuses to start** with `DJANGO_DEBUG=0` and the default `change-me` secret key, on purpose.
 
@@ -281,7 +281,7 @@ The **server IP to whitelist** with Applink is `74.156.17.58`. Confirm it on the
 | 1 | `https://panipala-api.malaysiawest.cloudapp.azure.com/api/health/` | `{"status": "ok", ...}` over HTTPS with a valid lock icon |
 | 2 | `http://…/api/health/` (plain HTTP) | Redirects to HTTPS |
 | 3 | Open the Vercel URL on a phone | Bangla login page. Chrome offers "Install app" / "Add to Home screen". |
-| 4 | Log in as owner `01912000001`, code `123456` | Owner home with counters; no CORS errors in DevTools → Console |
+| 4 | Log in as owner `01912000001`, code `12345` | Owner home with counters; no CORS errors in DevTools → Console |
 | 5 | In a private window, log in as farmer `01912000002` → **বুকিং** → book a free slot | Booking is "requested" |
 | 6 | Owner → **অনুরোধ** → confirm. Then **আজ** → start → pause (বিদ্যুৎ নেই) → resume → stop | The farmer's home shows the live timer; a bill is created |
 | 7 | `<vercel-url>/dev/sms` | OTP, confirmation and bill SMS are listed (mock) |

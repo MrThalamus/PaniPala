@@ -10,7 +10,7 @@ import { asciiDigits } from '../../auth/phone.ts'
 import { num, phone as fmtPhone } from '../../i18n/format.ts'
 import AuthLayout, { ErrorText, linkBtn, primaryBtn } from './AuthLayout.tsx'
 
-const LENGTH = 6 // TODO(applink): confirm OTP length (assumed 6)
+const LENGTH = 5 // Applink sends 5-digit codes (seen in live mode); the mock code matches
 const RESEND_AFTER = 60
 const DEV_TOOLS = import.meta.env.VITE_DEV_TOOLS === '1'
 
@@ -135,7 +135,7 @@ export default function Otp() {
         </fieldset>
 
         {DEV_TOOLS && (
-          <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{t('auth.demo_otp', { code: '123456' })}</p>
+          <p className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900">{t('auth.demo_otp', { code: '12345' })}</p>
         )}
         {pending.warning === 'non_banglalink' && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{t('auth.non_banglalink')}</p>

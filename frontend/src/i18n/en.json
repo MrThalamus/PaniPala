@@ -194,7 +194,7 @@
     "send_code": "Send code",
     "admin_login_link": "Admin login",
     "otp_title": "Enter the code",
-    "otp_label": "6-digit code",
+    "otp_label": "5-digit code",
     "otp_digit": "Code digit {{n}}",
     "code_sent_to": "We sent a code to {{phone}}.",
     "change_number": "Change number",

@@ -83,7 +83,7 @@ cp .env.example .env.local        # Windows: copy .env.example .env.local
 npm run dev                       # http://localhost:5173
 ```
 
-Open http://localhost:5173, log in as Rahim Mia (`01912000001`) with code `123456`, and open
+Open http://localhost:5173, log in as Rahim Mia (`01912000001`) with code `12345`, and open
 http://localhost:5173/dev/sms in a second tab to see every SMS.
 
 ### 3. Reset the demo at any time
@@ -105,7 +105,7 @@ python manage.py seed_demo --reset
 
 ## Demo logins
 
-In mock mode the OTP is always **`123456`**, and every SMS (OTP, bills, reminders, replies) appears at
+In mock mode the OTP is always **`12345`**, and every SMS (OTP, bills, reminders, replies) appears at
 **http://localhost:5173/dev/sms**.
 
 | Role | Name | Phone | Seeded story |
@@ -278,7 +278,7 @@ In development you can also press **Run jobs now** on `/dev/sms`.
 
 | | `APPLINK_MODE=mock` (default) | `APPLINK_MODE=live` |
 |---|---|---|
-| OTP | Always `123456`; the OTP SMS appears in `/dev/sms` | Applink sends a real OTP (Banglalink numbers only) |
+| OTP | Always `12345`; the OTP SMS appears in `/dev/sms` | Applink sends a real OTP (Banglalink numbers only) |
 | SMS | Stored and shown in `/dev/sms`; delivery = `DELIVERED` | Sent through Applink; delivery reports come back by webhook |
 | Owner Plan | Subscribe gives `REGISTERED` at once (`MOCK_SUBSCRIPTION_AUTO_CONFIRM=1`) | Applink charges ৳50/month and confirms by webhook |
 | Dev tools | `/dev/sms`, the simulators and Run jobs (with `DEV_TOOLS_ENABLED=1`) | Turn off with `DEV_TOOLS_ENABLED=0` and `VITE_DEV_TOOLS=0` |

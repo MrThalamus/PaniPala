@@ -471,7 +471,7 @@ class Command(BaseCommand):
         out = self.stdout.write
         out(self.style.SUCCESS("PaniPala demo ready."))
         out(f"  Admin  : {ADMIN_PHONE[2:]}  password = DEMO_ADMIN_PASSWORD from .env (/admin-login)")
-        out(f"  Owner  : {OWNER[0][2:]}  {OWNER[1]}  (OTP 123456 in mock mode)")
+        out(f"  Owner  : {OWNER[0][2:]}  {OWNER[1]}  (OTP 12345 in mock mode)")
         for phone, name in FARMERS.values():
             out(f"  Farmer : {phone[2:]}  {name}")
         bills = Bill.objects.filter(pump=seed.pump)

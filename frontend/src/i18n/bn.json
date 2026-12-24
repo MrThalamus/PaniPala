@@ -194,7 +194,7 @@
     "send_code": "কোড পাঠান",
     "admin_login_link": "অ্যাডমিন লগইন",
     "otp_title": "কোড দিন",
-    "otp_label": "৬ সংখ্যার কোড",
+    "otp_label": "৫ সংখ্যার কোড",
     "otp_digit": "কোডের {{n}} নম্বর সংখ্যা",
     "code_sent_to": "{{phone}} নম্বরে কোড পাঠানো হয়েছে।",
     "change_number": "নম্বর বদলান",
